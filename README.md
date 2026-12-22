@@ -10,7 +10,15 @@ Event booths need short, approachable activities that are easy to start, underst
 
 ## Screenshots
 
-**Screenshot placeholder:** No genuine in-app screenshots are included in this repository yet. Add verified captures of the arcade and game flows here before publication.
+| Arcade homepage | Reaction Test | Precision Tap |
+| --- | --- | --- |
+| ![Arcade homepage](docs/screenshots/arcade-homepage.png) | ![Reaction Test gameplay](docs/screenshots/reaction-test-gameplay.png) | ![Precision Tap gameplay](docs/screenshots/precision-tap-gameplay.png) |
+
+| Memory Flash | Event Challenge results | Device-local leaderboard |
+| --- | --- | --- |
+| ![Memory Flash gameplay](docs/screenshots/memory-flash-gameplay.png) | ![Event Challenge results](docs/screenshots/event-challenge-results.png) | ![Device-local leaderboard](docs/screenshots/leaderboard.png) |
+
+[View the mobile homepage screenshot](docs/screenshots/mobile-homepage.png).
 
 ## Game modes
 
