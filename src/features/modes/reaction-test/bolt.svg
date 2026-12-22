@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" fill="none">
+  <defs>
+    <linearGradient id="face" x1=".2" y1="0" x2=".6" y2="1">
+      <stop stop-color="white"/><stop offset=".3" stop-color="#6efaff"/><stop offset=".55" stop-color="#18c4ff"/><stop offset="1" stop-color="#147aff"/>
+    </linearGradient>
+    <path id="bolt" d="m193 22 49-8-55 56 44-7-98 84 33-58-42 7Z"/>
+  </defs>
+  <g fill="#0b81ff">
+    <path opacity=".52" d="m35 151 150-99-49 50ZM119 94 180 20l-65 46 31-10Zm74 24 63-79 91-36-74 47Zm8-21 145-41-65 27Z"/>
+    <path d="m21 138 145-70-38 27Zm61 1 58-51-24 31ZM213 64l76-48-44 34Zm-13 35 49-32 58-4Z"/>
+  </g>
+  <path fill="#0deaff" d="m21 111 101-37-15 10 44-9-68 16 18-11ZM182 97l78-27-14 13 73-31-87 39 16-16Zm10-42 75-34-18 12ZM91 147l74-51-28 27Z"/>
+  <use href="#bolt" transform="translate(4 5)" fill="#0046d1" stroke="#049fff" stroke-linejoin="round" stroke-width="3"/>
+  <use href="#bolt" fill="url(#face)" stroke="#baffff" stroke-linejoin="round" stroke-width="2"/>
+  <path d="m193 22-69 74 16-9 59-60 43-13Zm-6 48 44-7-47 16-51 68 33-58-24 4Z" fill="#efffff"/>
+  <path d="m177 71 22-44 41-12Zm6 10 47-17-88 74Z" fill="#007bff" opacity=".5"/>
+  <path d="m82 77 5-11 3 7 12 1-13 4-4 10-2-8-11 1Zm180-33 3-10 1 8 9 1-10 3-3 9-1-9-7 1Z" fill="#90ffff"/>
+</svg>

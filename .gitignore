@@ -1,0 +1,22 @@
+# Local editor files and environment
+.idea/
+.vscode/
+*.local
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+*.tmp
+*.temp
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/

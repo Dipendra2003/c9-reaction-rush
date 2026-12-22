@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" fill="none">
+  <defs>
+    <linearGradient id="fill" x1=".1" y1="0" x2=".45" y2="1">
+      <stop stop-color="#f4ffff"/><stop offset=".4" stop-color="#68ffe0"/><stop offset="1" stop-color="#02c5a1"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1=".25" x2=".75" y2="1">
+      <stop stop-color="#007f7f"/><stop offset=".6" stop-color="#033641"/><stop offset="1" stop-color="#051828"/>
+    </linearGradient>
+    <g id="tile">
+      <rect y="5" width="33" height="33" rx="4" fill="#026467" stroke="#009f96"/>
+      <rect width="33" height="33" rx="4" stroke="#30d8c8" stroke-width="1.3" fill="url(#shade)"/>
+    </g>
+    <g id="active">
+      <rect y="5" width="33" height="33" rx="4" fill="#009881" stroke="#11e4b0"/>
+      <rect width="33" height="33" rx="4" stroke="#cdffff" stroke-width="1.5" fill="url(#fill)"/>
+    </g>
+  </defs>
+  <path d="m44 108 118-47-53 13ZM105 138l166-92-23 21Zm102-32 121-54-71 18ZM164 55l90-35-37 7Z" fill="#05b290" opacity=".55"/>
+  <path d="m50 116 257-79M89 134l221-65" stroke="#14fdd3" stroke-opacity=".48"/>
+  <g transform="matrix(1 -.25 -.25 .96 139 38)">
+    <use href="#active"/><use href="#tile" x="41"/><use href="#tile" x="82"/>
+    <use href="#tile" y="41"/><use href="#active" x="41" y="41"/><use href="#active" x="82" y="41"/>
+    <use href="#active" y="82"/><use href="#tile" x="41" y="82"/><use href="#tile" x="82" y="82"/>
+  </g>
+</svg>

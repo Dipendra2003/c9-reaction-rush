@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 460" fill="none">
+  <defs>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".23" stop-color="white"/><stop offset=".86" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="frame"><path fill="url(#fade)" d="M0 0h1050v460H0z"/></mask>
+    <radialGradient id="sky" cx=".56" cy=".5" r=".55">
+      <stop stop-color="#009fff"/><stop offset=".38" stop-color="#0753b0"/><stop offset=".72" stop-color="#052558"/><stop offset="1" stop-color="#071126" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ray" x2="1" y2="0">
+      <stop stop-color="#008cff" stop-opacity="0"/><stop offset=".34" stop-color="#128eff"/><stop offset=".58" stop-color="#95faff"/><stop offset=".7" stop-color="#00abff"/><stop offset="1" stop-color="#0064ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="alloy" x1=".24" y1="0" x2=".65" y2=".8">
+      <stop stop-color="#168fff"/><stop offset=".11" stop-color="#034fc0"/><stop offset=".28" stop-color="#0b3170"/><stop offset=".61" stop-color="#081a37"/><stop offset=".87" stop-color="#020611"/><stop offset="1" stop-color="#081837"/>
+    </linearGradient>
+    <linearGradient id="steel" x1=".1" y1="0" x2=".45" y2=".83">
+      <stop stop-color="#a3faff"/><stop offset=".13" stop-color="#0caaff"/><stop offset=".34" stop-color="#0960d0"/><stop offset=".6" stop-color="#092864"/><stop offset="1" stop-color="#030919"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="1" x2=".85" y2=".1">
+      <stop stop-color="#022566"/><stop offset=".37" stop-color="#00aeff"/><stop offset=".56" stop-color="#c8ffff"/><stop offset=".73" stop-color="#29c8ff"/><stop offset="1" stop-color="#0045d7"/>
+    </linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2=".35" y2="1">
+      <stop stop-color="#0d2249"/><stop offset=".48" stop-color="#040b1c"/><stop offset="1" stop-color="#01030a"/>
+    </linearGradient>
+    <linearGradient id="lens" x1=".5" y1=".1" x2=".6" y2="1">
+      <stop stop-color="#052260"/><stop offset=".22" stop-color="#0064ff"/><stop offset=".45" stop-color="#00edff"/><stop offset=".54" stop-color="#edffff"/><stop offset=".66" stop-color="#00bcff"/><stop offset=".86" stop-color="#0059eb"/><stop offset="1" stop-color="#011748"/>
+    </linearGradient>
+    <pattern id="screen" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.35" fill="#2396ff"/>
+    </pattern>
+    <pattern id="mesh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M0 0V5" stroke="#2565c4" stroke-width="2"/>
+    </pattern>
+    <filter id="aura" x="-.4" y="-.8" width="1.8" height="2.6">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="bloom" x="-.2" y="-.7" width="1.4" height="2.4">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <path id="light" d="m275 242 80-40 137-44-7 7-95 45-88 27Z"/>
+    <g id="trails">
+      <path d="M0 0h380L110 10ZM183 22l420-4-320 9ZM435-15l400 2-355 5ZM561 6h500L645 38Z" fill="#0874ff"/>
+      <path d="m0 27 550-5-209 6ZM257 8h670l-308 3ZM454-4l625-6-304 8Z" fill="url(#ray)"/>
+      <path d="m81 14 75-2-18 2ZM642 20l370-8-326 9ZM375-5h-88l33-2Z" fill="#6aeaff"/>
+    </g>
+    <g id="flecks" fill="#4cdfff">
+      <path d="m60 194 12-9-6 8Zm115 55 37-20-26 18Zm68-121 24-12-20 13Zm66-60 14-8-8 9Zm-17 102 13-7-5 6Zm-115 7 10-5-7 6Zm87 33 6-2-4 5Zm-111-117 7-2-4 3Zm-52 280 21-13-17 14Zm97-32 67-33-50 29Zm55 53 29-10-19 9Zm87-99 9-7-3 6Zm25-80 9-6-5 6Z"/>
+      <path fill="#106cff" d="m80 320 129-64-31 21ZM208 201l57-45-12 18Zm15 203 46-40-6 14ZM90 89l95-45-33 21Zm148-40 42-23-6 10ZM62 431l81-42-39 26Zm124-287 30-13-9 10Z"/>
+    </g>
+  </defs>
+  <g mask="url(#frame)">
+    <path fill="url(#sky)" d="M0 0h1050v460H0z"/>
+    <path d="M139 295 572 0H278ZM682 390 965 12h45v403Zm-435 14 127-77-60 111Z" fill="url(#screen)" opacity=".22"/>
+    <path d="M127 392 420 80 286 131 510-41h169L368 189l120-47Zm320 67L952-31H814L397 459Z" fill="#0070ff" opacity=".26"/>
+    <path d="M87 386 439 87l-89 31L566-20h77L416 128l80-26ZM507 421 905-12h43L691 235l89-59Z" fill="#048aff" opacity=".48"/>
+    <path d="M86 371 398 88l-82 34L521-12m149 356 338-293M115 395 460 136" stroke="#0974e1"/>
+    <g transform="translate(-20 354) rotate(-18)">
+      <use href="#trails" y="-180" opacity=".33"/>
+      <use href="#trails" y="-115" opacity=".63"/>
+      <use href="#trails" y="-70"/>
+      <use href="#trails" opacity=".8"/>
+      <use href="#trails" y="40" opacity=".5"/>
+      <use href="#trails" y="110"/>
+      <use href="#trails" y="200"/>
+      <path d="M15 113 1120 18 816 97ZM275 238 1080 41 942 124Z" fill="#005dff" opacity=".68"/>
+      <path d="m483 69 570-30-310 36Zm-17 49 570-38-126 19Z" fill="url(#ray)"/>
+    </g>
+    <use href="#flecks"/><use href="#flecks" x="45" y="68" opacity=".75"/><use href="#flecks" x="670" y="-57"/><use href="#flecks" x="600" y="65"/>
+    <path d="M145 290 403 95l-63 24L543-12 384 106l59-28Z" fill="#3cd5ff"/>
+
+    <!-- Neck, collar and rear stabilizers -->
+    <path d="M351 463 490 230l150-116 46 94 176 60 147 192Z" fill="#01050e"/>
+    <path d="m545 279 112-98 20 33 132 38-137 12-130 64Z" fill="url(#alloy)"/>
+    <path d="m653 208 34 23 113 20-33-17-96-34Zm-80 55 105-36-43-16Z" fill="#000611"/>
+    <path d="m647 189 55 16 52 24-67-14Z" fill="#269cff"/>
+    <path d="m605 224 66-82 174-57-131 75Z" fill="#020511" stroke="#087fff" stroke-width="2"/>
+    <path d="m595 194 114-115L915-6 755 120l-40 23Z" fill="url(#steel)"/>
+    <path d="m671 143 60-43L898 4 778 103l-68 30Z" fill="#020914"/>
+    <path d="M645 204 827 94l-133 56-24 24Z" fill="#1686fc"/>
+
+    <!-- Aerodynamic crown -->
+    <path d="M288 219q9-72 79-135 46-48 157-62l126 1L777-9l-51 74-21 72-54 67-62 49-191 93-62-9-7-46-45-50Z" fill="#010512" stroke="#0b6fec" stroke-width="3"/>
+    <path d="M293 196Q344 49 523 24l93 3 144-41-66 79-89 41-107 30-110 20Z" fill="url(#alloy)"/>
+    <path d="m319 143 39-51 52-36 85-28L614 9l-27 14-100 25-97 65Z" fill="url(#steel)"/>
+    <path d="m307 173 39-69 56-42 105-41 113-12-124 23-76 34-61 42Z" fill="url(#edge)"/>
+    <path d="m343 114 46-39 32-13-34 23Zm60-42 66-31-50 30-40 32Z" fill="#d7ffff"/>
+    <path d="M369 116 509 42l218-58-73 52Z" fill="#041739"/>
+    <path d="m450 79 105-47 147-35-85 28Z" fill="#0d58a6"/>
+    <path d="m464 74 134-47-58 15Z" fill="#63deff"/>
+    <path d="m313 156 46-42 165-51-78 32-50 33-86 53Z" fill="url(#steel)"/>
+    <path d="M359 140 574 54 767 2l-63 51-79 21-48 40-137 23-129 54Z" fill="url(#dark)"/>
+    <path d="m485 91 95-38L772-7l-74 41-75 17-81 44-58 16Z" fill="url(#alloy)"/>
+    <path d="m369 143 156-58-54 26-58 14-37 29-82 34Z" fill="#040a1a"/>
+    <path d="m307 176 54-49 106-43-80 45-26 25Z" fill="#096dd8"/>
+    <path d="m314 161 46-36 110-42-98 44-25 29Z" fill="url(#edge)"/>
+    <path d="m351 133 50-24-32 20-40 21Z" fill="#8bf6ff"/>
+    <path d="m471 95 18-8-10 14-16 8Zm-32 13 20-8-11 16-19 9Zm-24 14 15-7-11 13-18 8Z" fill="url(#mesh)"/>
+    <path d="m298 168 92-33 34 1 122-40 56 3-111 63-70 14-122 45-40 10Z" fill="#020512"/>
+    <path d="m260 226 43-60 83-32 47-2 192-64-95 55-70 21-35 19-66 18Z" fill="url(#alloy)"/>
+    <path d="m259 226 47-65 86-32 36 2 198-66-177 71-60 1-69 28Z" fill="url(#edge)"/>
+    <path d="m280 200 34-36 55-21-40 24Z" fill="#cafbff"/>
+    <path d="m270 224 82-53 62-14L586 95l-83 45-85 22-45 27Z" fill="#020613"/>
+    <path d="m268 224 79-53 54-12-46 17Z" fill="#419df8"/>
+    <path d="m375 159 39-14-12 8Zm30-7 14-8 20-6-14 9Z" fill="#09091a"/>
+    <path d="m474 131 176-79 101-26-54 51-118 32-41 35-50 7Z" fill="url(#steel)"/>
+    <path d="m475 130 176-77 70-17-78 25Z" fill="#6bdcff"/>
+    <path d="m484 136 173-59-67 32-20 31-105 14Z" fill="#020714"/>
+    <path d="m550 126 46-26 112-31-31 27-88 42Z" fill="#062960"/>
+    <path d="m579 106 54-22 66-14-59 20Z" fill="#37c9ff"/>
+    <path d="m605 129 55-26 33-3-23 35-28 31-64 27Z" fill="url(#mesh)"/>
+
+    <!-- Visor and illuminated brow -->
+    <path d="m271 238 80-46 159-51 57 18-87 98-133 57-53-38Z" fill="#020b24"/>
+    <path d="m280 237 69-39 158-50-41 62-159 69Z" fill="url(#lens)"/>
+    <use href="#light" fill="#00deff" stroke="#009dff" stroke-width="26" filter="url(#aura)"/>
+    <use href="#light" fill="#60ffff" stroke="#00eaff" stroke-width="10" filter="url(#bloom)"/>
+    <use href="#light" fill="#f4ffff"/>
+    <path d="m290 259 107-44 79-30-46 28-93 47Z" fill="#006cff"/>
+    <path d="m293 264 70-28-54 34Z" fill="#28d9ff"/>
+    <path d="m285 256-12-19 79-40 9-8-98 40Z" fill="#03132e"/>
+    <path d="m340 210 105-42-27 18-36 6Z" fill="white"/>
+    <path d="M118 299 457 174 337 223Z" fill="#24daff" opacity=".9"/>
+    <path d="M226 261 429 186 350 213Z" fill="white"/>
+    <path d="m439 189 61-39 30-7-7 13-52 30-18 33-50 23Z" fill="url(#alloy)"/>
+    <path d="m434 192 66-43 37-9-41 18-50 30-25 41Z" fill="url(#edge)"/>
+    <path d="m457 197 64-34-52 36-19 24-25 9Z" fill="#020816"/>
+
+    <!-- Chin guard and vents -->
+    <path d="m310 265 50-27 25 8 76-28 101-40 48 29-109 85-52 68-67 37-35-14-23-48-16-23-12-38Z" fill="#010410" stroke="#004399" stroke-width="2"/>
+    <path d="m294 271 65-36 24 7-35 30-14 19-20 15Z" fill="url(#steel)"/>
+    <path d="m295 271 66-39 24 9-23-1-60 36 9 20Z" fill="#3cdcff"/>
+    <path d="m314 272 50-27-19 16-10 20-17 16Z" fill="#010716"/>
+    <path d="m322 272 23-12-18 16Zm1 6 16-10-14 15Z" fill="#076bc0"/>
+    <path d="m308 303 40-37 79-34-57 58-18 41-28 9Z" fill="url(#alloy)"/>
+    <path d="m312 310 37-41 31-11-31 19-28 38Z" fill="url(#edge)"/>
+    <path d="m320 320 35-38 52-31-61 66-18 14Zm9 20 31-23-15 33-5 15Z" fill="#010411"/>
+    <path d="m327 318 17-21 27-16-26 21Zm5 4 17-18 11-6-13 14Z" fill="url(#mesh)"/>
+    <path d="m326 339 10-6 21 43 26 11 61-34-59 46-41-16Z" fill="url(#steel)"/>
+    <path d="m340 337 26-56 90-66 103-27-60 60-49 8-47 45-7 51-31 19-17-8Z" fill="url(#dark)"/>
+    <path d="m341 341 25-61 96-68 82-21-79 31-92 62Z" fill="url(#steel)"/>
+    <path d="m347 332 26-47 43-28-45 46-18 44 12 18Z" fill="#052b67"/>
+    <path d="m379 307 15-22 67-48 50-10-43 18-52 27-9 17Z" fill="#031d4e"/>
+    <path d="m377 303 24-32 53-33-45 36Z" fill="#0786ff"/>
+    <path d="m379 301 27-29 13-7-18 16Z" fill="#8cfbff"/>
+    <path d="m358 356 27-43 30-20-10 32-10 26-25 18Z" fill="url(#mesh)" opacity=".55"/>
+    <path d="m379 385 30-59 24-41 82-49 82-34 12 33-115 75-36 47-75 40Z" fill="url(#alloy)"/>
+    <path d="M401 364 446 286 549 234 464 301l-12 34Z" fill="#01040c"/>
+    <path d="m413 345 32-55 31-14-25 21-22 38Z" fill="#0d54a9"/>
+    <path d="m451 337 30-40 22-11-24 28Z" fill="#040916"/>
+    <path d="m357 382 31 8 58-36-65 46-35-16-18-42Z" fill="#061735"/>
+    <path d="m377 398 70-45 57-53-55 61Z" fill="#006ed0"/>
+
+    <!-- Temple assembly -->
+    <path d="m483 212 34-68 58-32 61-8 32 20-9 53-21 49-54 32-72 9-42-16Z" fill="url(#alloy)"/>
+    <path d="m478 227 40-83 59-31 48-5-59 15-38 25Z" fill="#0e88ff"/>
+    <path d="m497 228 36-73 47-26 40 8 8 43-19 37-61 26-33 3Z" fill="#01040b"/>
+    <g transform="translate(562 187) skewX(-14)">
+      <circle r="56" stroke="url(#steel)" stroke-width="5"/>
+      <circle r="50" stroke="#0e1f43" stroke-width="5"/>
+      <circle r="44" stroke="#0869da" stroke-width="2" stroke-dasharray="1 4"/>
+      <circle r="38" fill="url(#alloy)" stroke="#005ed6" stroke-width="2"/>
+      <circle r="32" fill="#040b1c"/>
+      <circle r="29" fill="url(#mesh)" opacity=".35"/>
+      <path d="M-19 13 -9-12H0L-10 13Zm14 0L5-12h9L4 13Zm14 0 10-25h5L14 13Z" fill="#23cfff"/>
+      <path d="M-54 3a54 54 0 0 1 67-55" stroke="#5edbff" stroke-width="3"/>
+    </g>
+    <path d="m602 223 42-86L807 74l-122 91-16 30-96 42Z" fill="url(#alloy)"/>
+    <path d="m602 221 40-85 181-67-163 74Z" fill="url(#edge)"/>
+    <path d="m621 201 51-59 121-57-97 67-41 8Z" fill="#010612"/>
+    <path d="m457 344 41-65 136-61 56-13-78 53-82 23Z" fill="#00030b"/>
+    <path d="m480 315 24-33 55-24-50 31Z" fill="#062759"/>
+    <path d="m448 388 41-63 125-56-91 58-18 43Z" fill="url(#alloy)"/>
+    <path d="m519 316 52-21-51 42-63 41Z" fill="#000614"/>
+
+    <!-- Forward shoulder armor -->
+    <path d="m376 460 94-94 112-63 56-57 127-42 119 21 122 112 102 123Z" fill="#010511"/>
+    <path d="m458 390 166-143 127-42 148 10 94 77-157-19-129 17Z" fill="url(#alloy)"/>
+    <path d="m476 366 148-121 135-46 131 17-138-2-118 41Z" fill="url(#edge)"/>
+    <path d="m574 295 68-44 113-38 130 6-116 4-85 22Z" fill="#46daff"/>
+    <path d="m421 458 103-92 66-31 30-54 79-28 79-18 136 9-113 60-207 156Z" fill="url(#alloy)"/>
+    <path d="m509 414 107-134 125-38-108 51-46 85Z" fill="#010712"/>
+    <path d="m510 405 105-126 91-28-77 36Z" fill="url(#edge)"/>
+    <path d="m551 441 128-148 81-38 153-10-140 37-125 177Z" fill="#010613"/>
+    <path d="m553 443 119-150 99-47 101 3-100 14-89 42Z" fill="url(#steel)"/>
+    <path d="m637 433 115-145 114-26 116 35-151 18-103 145Z" fill="url(#alloy)"/>
+    <path d="m726 396 100-93 105-16-54 45Z" fill="#071534"/>
+    <path d="m447 427 66-59 45-12-49 51-33 50h-56Zm149 33 55-78 64-54-87 132Z" fill="#06193b"/>
+    <path d="m422 416 49-38 61-23-37 7-94 65-36 33h43Z" fill="url(#steel)"/>
+    <path d="m449 393 60-29-35 10-59 39Z" fill="#48e5ff"/>
+    <g transform="translate(416 443) rotate(-19)">
+      <use href="#trails" opacity=".35"/>
+      <path d="M22 53 660 1 136 62Z" fill="url(#ray)"/>
+      <path d="m0 96 733-38-577 55Z" fill="#004eff" opacity=".7"/>
+    </g>
+    <use href="#flecks" x="657" y="118"/>
+    <use href="#flecks" y="232"/>
+    <path d="m566 388 137-60-94 49ZM188 438l171-74-86 51ZM551 110 940 0 794 48Z" fill="url(#ray)"/>
+  </g>
+</svg>

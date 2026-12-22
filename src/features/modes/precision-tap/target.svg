@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" fill="none">
+  <defs>
+    <linearGradient id="ring" x1=".2" y1="0" x2=".65" y2="1">
+      <stop stop-color="#fbf5ff"/><stop offset=".25" stop-color="#dda8ff"/><stop offset=".65" stop-color="#a65aff"/><stop offset="1" stop-color="#7a34ff"/>
+    </linearGradient>
+    <g id="scope">
+      <circle r="48" stroke-width="10"/>
+      <circle r="28" stroke-width="3"/>
+      <circle r="8" stroke-width="6"/>
+      <path d="M0-66v33M0 66V33M-66 0h33m99 0H33" stroke-width="6"/>
+    </g>
+  </defs>
+  <path d="m24 105 154-43-95 17ZM90 148l112-74-44 44ZM196 69l115-43-79 20Zm19 15 107-49-34 24Zm-12 26 92-23-63 5Z" fill="#8d41ff" opacity=".55"/>
+  <path d="M58 121 318 38M79 97l229-57" stroke="#b974ff" stroke-width="1"/>
+  <g transform="translate(180 80) skewX(-10) rotate(-9)">
+    <circle r="71" stroke="#a964ff" opacity=".6" stroke-dasharray="1 7"/>
+    <circle r="60" stroke="#d577ff" stroke-width="2" stroke-dasharray="25 69.25"/>
+    <circle r="44" fill="#32106c" opacity=".7"/>
+    <use href="#scope" stroke="#6017eb" transform="translate(3 4)"/>
+    <use href="#scope" stroke="url(#ring)"/>
+    <circle r="53" stroke="#f7deff" stroke-width="1.6"/>
+    <circle r="44" stroke="#c277ff"/>
+    <circle r="7" fill="#fff7ff"/>
+    <path stroke="#f3ddff" stroke-width="3" d="M0-66v33M0 66V33M-66 0h33m99 0H33"/>
+  </g>
+</svg>
