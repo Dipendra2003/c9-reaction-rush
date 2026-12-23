@@ -1,6 +1,6 @@
 # AI-Powered Workflow Story
 
-## C9 Reaction Rush · WebStorm, OpenAI Codex + JetBrains Junie Lite
+## C9 Reaction Rush · WebStorm, JetBrains AI Ultimate, OpenAI Codex + Junie Lite
 
 C9 Reaction Rush is a browser-based mini-game arcade prepared for the Cloud9 × JetBrains Sky's the Limit Hackathon 2026, Category 3 — Event Mini Game. Its original goal was to make an event-booth activity quick to understand, easy to hand off between visitors, and playable without accounts or a backend. The project brings together Reaction Test, Precision Tap, and Memory Flash, with a guided Event Challenge and device-local scoreboards.
 
@@ -8,14 +8,15 @@ This is a retrospective of the workflow recorded in the project history. It dist
 
 ## Tools and responsibilities
 
-WebStorm was the primary IDE throughout development. Both OpenAI Codex and JetBrains Junie Lite were used inside WebStorm as AI coding agents, in sequence: Codex during the earlier development period while OpenAI credits were available, followed by Junie Lite after those credits were exhausted. ChatGPT also supported planning, architecture discussions, technical guidance, and preparation of development prompts. These roles are distinct: WebStorm is the IDE; Codex and Junie Lite are coding agents; ChatGPT's role was supporting the development process. The available project history documents Junie's assistance in the examples below, but does not establish specific Codex implementation tasks, so none are attributed to Codex here. The project uses Vite, Vitest, Testing Library, and Playwright; these are project tools, not claims about AI-tool capabilities.
+WebStorm was the primary IDE throughout development. JetBrains AI Ultimate access was obtained through the hackathon and was part of the development workflow. OpenAI Codex was used within WebStorm through JetBrains AI during the earlier development period while the available credits lasted. After those credits were exhausted, the workflow transitioned to JetBrains Junie Lite, also within WebStorm. ChatGPT supported planning, architecture discussions, technical guidance, and preparation of development prompts. These roles are distinct: WebStorm is the IDE; Codex and Junie Lite are coding agents; JetBrains AI Ultimate provided access to JetBrains AI; ChatGPT supported the development process. The available project history documents Junie's assistance in the examples below, but does not establish specific Codex implementation tasks, so none are attributed to Codex here. The project uses Vite, Vitest, Testing Library, and Playwright; these are project tools, not claims about AI-tool capabilities.
 
 | Role | Contribution |
 | --- | --- |
 | Developer | Set the product goal and phase boundaries, reviewed work, and made scope, licensing, publication, privacy, and player-data decisions. |
 | WebStorm (IDE) | Served as the primary development environment throughout the project. |
-| OpenAI Codex (AI coding agent) | Used inside WebStorm during the earlier development period while OpenAI credits were available; specific implementation tasks are not attributed without supporting evidence. |
-| JetBrains Junie Lite (AI coding agent) | Used inside WebStorm after the OpenAI credits were exhausted; assisted with scoped codebase inspection, changes, and verification documented below. |
+| JetBrains AI Ultimate access | Obtained through the hackathon and used as part of the development workflow. |
+| OpenAI Codex (AI coding agent) | Used within WebStorm through JetBrains AI during the earlier development period while available credits lasted; specific implementation tasks are not attributed without supporting evidence. |
+| JetBrains Junie Lite (AI coding agent) | Used within WebStorm after those credits were exhausted; assisted with scoped codebase inspection, changes, and verification documented below. |
 | ChatGPT (supporting tool) | Used for planning, architecture discussions, technical guidance, and preparing development prompts. |
 
 ## Examples from the development workflow
@@ -76,6 +77,6 @@ The deployment-readiness review confirmed the Vite build output and Vercel setti
 
 ## Tooling note
 
-This story covers OpenAI Codex and JetBrains Junie Lite as coding agents used within WebStorm, with ChatGPT in a supporting role. It makes no claim that JetBrains AI Ultimate or JetBrains Air was used.
+This project used WebStorm as its primary IDE, with JetBrains AI Ultimate access obtained through the hackathon. OpenAI Codex was used within WebStorm through JetBrains AI during the earlier development period while the available credits lasted. After those credits were exhausted, the workflow transitioned to JetBrains Junie Lite, also within WebStorm. ChatGPT supported planning, architecture discussions, technical guidance, and development prompt preparation. JetBrains AI Ultimate was part of the actual development workflow; JetBrains Air was not used.
 
 For implementation details, see [Architecture](docs/ARCHITECTURE.md), [Gameplay](docs/GAMEPLAY.md), and the [README](README.md).
