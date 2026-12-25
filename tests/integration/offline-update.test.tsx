@@ -93,6 +93,8 @@ it('protects active games, supports Later and explicit activation, and reloads o
       waiting.dispatchEvent(new Event('statechange'))
     })
     expect(await screen.findByRole('complementary', { name: 'New game version available' })).toBeVisible()
+    expect(screen.getByText(/Later hides this notice for the current app session only/i)).toBeVisible()
+    expect(screen.getByText(/browser may activate the update after all tabs or windows controlled by the older worker close/i)).toBeVisible()
     await expectBlockedUntilExit()
 
     await user.click(screen.getByRole('link', { name: 'Play Precision Tap' }))

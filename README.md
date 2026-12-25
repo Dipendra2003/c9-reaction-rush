@@ -84,7 +84,7 @@ The custom Service Worker is generated during `npm run build`; development mode 
 Updates are detected by the browser's normal Service Worker checks; detection and download timing are not immediate or guaranteed. When a replacement worker installs successfully, it downloads its own precache and waits while the old worker controls open clients. The app shows a compact update notice:
 
 - **Update Now** sends an explicit activation message to the waiting worker. The page waits for that worker to control it, then reloads; it does not force activation or reload merely because an update was detected.
-- **Later** dismisses the notice for the current app session and leaves the worker waiting. A future app session can surface the pending update again.
+- **Later** dismisses the notice for the current app session only; it does not defer or prevent browser-native activation. The browser may activate the waiting worker after all tabs or windows controlled by the older worker close. If the worker is still waiting when the app is opened again, the notice can appear again.
 - Update activation is disabled during an individual Reaction Test, Precision Tap or Memory Flash run, and throughout Event Challenge setup, briefings, gameplay and finishing. It becomes actionable when the current run reaches its results/safe state or is exited. The app does not intentionally reload an active game.
 
 Activation removes older caches belonging to this app's Service Worker scope. Game scores, historical result snapshots, the Guest counter and settings are stored separately in `localStorage`; cache cleanup does not intentionally delete them. Browser site-data clearing, storage eviction or changing browser/origin can still remove or separate local data.

@@ -30,6 +30,7 @@ export function OfflineUpdateNotice({
       <div className="offline-update-copy">
         <h2 id="offline-update-title"><RefreshCw size={17} aria-hidden="true" /> New game version available</h2>
         <p role="status" aria-live="polite">{message}</p>
+        <p>Later hides this notice for the current app session only. It does not defer browser activation; the browser may activate the update after all tabs or windows controlled by the older worker close.</p>
       </div>
       <div className="offline-update-actions">
         {status !== 'activated' && (
