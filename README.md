@@ -91,7 +91,9 @@ Activation removes older caches belonging to this app's Service Worker scope. Ga
 
 ### Build and verify PWA updates
 
-Run `npm run build` and `npm run preview` to test the production build locally; visit the localhost URL and wait for **Ready for offline use** in Settings. For a deployment update check, first prepare/install the current production version online, deploy a new build, then reopen the installed app while online and allow the browser time to check and download the new worker. Use **Update Now** only at a safe gameplay boundary, or choose **Later**; verify the new app version after its controlled reload. This procedure describes the implemented flow, not a real Version 1-to-Version 2 verification of this release.
+Run `npm run build` and `npm run preview` to test the production build locally; visit the localhost URL and wait for **Ready for offline use** in Settings. For a deployment update check, first prepare/install the current production version online, deploy a new build, then reopen the installed app while online and allow the browser time to check and download the new worker. Use **Update Now** only at a safe gameplay boundary, or choose **Later**; verify the new app version after its controlled reload.
+
+The Version 3 verification release adds a `V3` badge to the app headers so it can be distinguished from an older installed build during manual testing. The badge identifies the app build only; it does not verify that update detection, notification, activation or reload succeeded. Complete real-browser verification before claiming the update lifecycle works.
 
 Useful checks: `npm test -- tests/unit/offline.test.ts tests/integration/offline-update.test.tsx`, `npm run build`, and `npm run test:e2e`. The browser tests cover prepared-cache offline flows; they do not simulate a real deployment update between two installed production versions. Keep `sw.js` and `index.html` revalidatable on the host.
 

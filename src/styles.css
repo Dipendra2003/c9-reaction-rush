@@ -88,6 +88,15 @@ main:focus { outline: none; }
 }
 .brand { gap: 12px; justify-self: start; min-height: 44px; font-size: 26px; }
 .brand img { transform: skew(-7deg); }
+.release-version {
+  padding: 3px 6px;
+  border: 1px solid #2b405b;
+  border-radius: 999px;
+  color: #a9dfff;
+  font: 700 9px/1.2 Inter, sans-serif;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
 .nav { height: 100%; gap: clamp(24px, 3vw, 46px); }
 .nav a {
   position: relative;

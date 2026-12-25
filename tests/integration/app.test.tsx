@@ -10,6 +10,7 @@ import { GameSession } from '../../src/game/session'
 describe('arcade shell', () => {
   it('offers three playable modes without creating scores', () => {
     render(<App />)
+    expect(screen.getByLabelText('Version 3')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Play Reaction Test' })).toHaveAttribute('href', '#/reaction-test')
     expect(screen.getByRole('link', { name: 'Play Precision Tap' })).toHaveAttribute('href', '#/precision-tap')
     expect(screen.getByRole('link', { name: 'Play Memory Flash' })).toHaveAttribute('href', '#/memory-flash')
@@ -41,6 +42,7 @@ describe('arcade shell', () => {
   it('renders Event Challenge immediately when its route is opened', () => {
     window.history.replaceState(null, '', '#/event-challenge')
     render(<App />)
+    expect(screen.getByLabelText('Version 3')).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Event Challenge' })).toBeVisible()
     expect(screen.queryByText('Loading Event Challenge…')).toBeNull()
   })
