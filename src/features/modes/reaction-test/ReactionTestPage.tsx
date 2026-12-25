@@ -28,8 +28,9 @@ interface PageProps {
   onFeedback: () => void
   eventGame?: ReactionChallenge
 }
+  onGameplayActiveChange?: (active: boolean) => void
 
-export default function ReactionTestPage({ onFeedback, eventGame }: PageProps) {
+export default function ReactionTestPage({ onFeedback, onGameplayActiveChange, eventGame }: PageProps) {
   const [game] = useState(() => eventGame ?? new ReactionChallenge())
   const state = useSyncExternalStore(game.subscribe, game.getSnapshot)
   const [showHelp, setShowHelp] = useState(false)
@@ -38,8 +39,13 @@ export default function ReactionTestPage({ onFeedback, eventGame }: PageProps) {
 
   useLayoutEffect(() => {
     if (eventGame) return // The event owns interruption and cleanup for the entire run.
+  const gameplayActive = phase !== 'ready' && phase !== 'finished' && phase !== 'interrupted'
     const interrupt = () => game.interrupt()
     function onVisibilityChange() {
+  useLayoutEffect(() => {
+    if (!eventGame) onGameplayActiveChange?.(gameplayActive)
+  }, [eventGame, gameplayActive, onGameplayActiveChange])
+
       if (document.hidden) interrupt()
     }
 
@@ -50,9 +56,10 @@ export default function ReactionTestPage({ onFeedback, eventGame }: PageProps) {
       window.removeEventListener('pagehide', interrupt)
       game.reset()
     }
-  }, [game, eventGame])
+  }, [game, eventGame, onGameplayActiveChange])
 
   const respond = useCallback(() => {
+      onGameplayActiveChange?.(false)
     if (document.hidden) game.interrupt()
     else if (game.respond()) onFeedback()
   }, [game, onFeedback])

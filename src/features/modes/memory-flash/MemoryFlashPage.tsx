@@ -14,8 +14,9 @@ interface PageProps {
   onFeedback: () => void
   eventGame?: MemoryChallenge
 }
+  onGameplayActiveChange?: (active: boolean) => void
 
-export default function MemoryFlashPage({ onFeedback, eventGame }: PageProps) {
+export default function MemoryFlashPage({ onFeedback, onGameplayActiveChange, eventGame }: PageProps) {
   const [game] = useState(() => eventGame ?? new MemoryChallenge())
   const state = useSyncExternalStore(game.subscribe, game.getSnapshot)
   const [showHelp, setShowHelp] = useState(false)
@@ -24,10 +25,15 @@ export default function MemoryFlashPage({ onFeedback, eventGame }: PageProps) {
     ? Math.ceil((SESSION_MS - state.result.elapsedMs) / 1000) : SESSION_MS / 1000
   const cleared = 'seconds' in state ? clearedLevels(state) : 'result' in state ? state.result.cleared : 0
 
+  const gameplayActive = state.phase !== 'ready' && state.phase !== 'interrupted' && state.phase !== 'results'
   useLayoutEffect(() => {
     if (eventGame) return // The event owns interruption and cleanup for the entire run.
     const interrupt = () => game.interrupt()
     function visibilityChanged() {
+  useLayoutEffect(() => {
+    if (!eventGame) onGameplayActiveChange?.(gameplayActive)
+  }, [eventGame, gameplayActive, onGameplayActiveChange])
+
       if (document.hidden) interrupt()
     }
     document.addEventListener('visibilitychange', visibilityChanged)
@@ -37,9 +43,10 @@ export default function MemoryFlashPage({ onFeedback, eventGame }: PageProps) {
       window.removeEventListener('pagehide', interrupt)
       game.reset()
     }
-  }, [game, eventGame])
+  }, [game, eventGame, onGameplayActiveChange])
 
   function begin() {
+      onGameplayActiveChange?.(false)
     if (document.hidden) return
     if ('seconds' in state) game.retry()
     else game.start()

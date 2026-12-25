@@ -74,13 +74,25 @@ npm run check
 
 The React application uses hash-based navigation, separate controllers and scoring modules for each game, and an Event Challenge coordinator that composes those existing games. Leaderboards and settings use separate browser-local storage. See [Architecture](docs/ARCHITECTURE.md) for lifecycle, persistence, offline and test details, and [Gameplay](docs/GAMEPLAY.md) for rules and scoring.
 
-## Offline use and distribution
+## PWA installation, offline use and updates
 
-1. Run `npm run build` followed by `npm run preview`, or serve `dist/` over HTTPS.
-2. Visit once online and wait for **Ready for offline use** in Settings. The header reflects browser connectivity separately.
-3. Disconnect and reload. Finish any individual game or the full Event Challenge, then open the local leaderboard and select its mode tab to see the saved score. Navigation and preferences also remain available.
+The Web App Manifest (`public/manifest.webmanifest`) names the app and requests a standalone display mode. Installation is offered through browser-supported install controls and is browser/device dependent. Deployed installation and Service Worker functionality require HTTPS; `localhost` is a secure-context exception for local production-preview testing.
 
-Development mode skips registration. The production worker preloads the generated shell, local fonts, artwork, manifest and icons. A changed build gets its own cache. Close older tabs to activate a pending update. Keep `sw.js` and `index.html` revalidatable on the host.
+The custom Service Worker is generated during `npm run build`; development mode does not register it. The production worker precaches a versioned set of built assets, local fonts, artwork, manifest and icons. After a successful online visit and cache preparation, game modes, Event Challenge, navigation, settings and device-local scoreboards work offline. A failed initial cache install, an unavailable or evicted cached asset, or a request outside the precache can prevent full offline use. Offline clients cannot discover a newly deployed version until they reconnect.
+
+Updates are detected by the browser's normal Service Worker checks; detection and download timing are not immediate or guaranteed. When a replacement worker installs successfully, it downloads its own precache and waits while the old worker controls open clients. The app shows a compact update notice:
+
+- **Update Now** sends an explicit activation message to the waiting worker. The page waits for that worker to control it, then reloads; it does not force activation or reload merely because an update was detected.
+- **Later** dismisses the notice for the current app session and leaves the worker waiting. A future app session can surface the pending update again.
+- Update activation is disabled during an individual Reaction Test, Precision Tap or Memory Flash run, and throughout Event Challenge setup, briefings, gameplay and finishing. It becomes actionable when the current run reaches its results/safe state or is exited. The app does not intentionally reload an active game.
+
+Activation removes older caches belonging to this app's Service Worker scope. Game scores, historical result snapshots, the Guest counter and settings are stored separately in `localStorage`; cache cleanup does not intentionally delete them. Browser site-data clearing, storage eviction or changing browser/origin can still remove or separate local data.
+
+### Build and verify PWA updates
+
+Run `npm run build` and `npm run preview` to test the production build locally; visit the localhost URL and wait for **Ready for offline use** in Settings. For a deployment update check, first prepare/install the current production version online, deploy a new build, then reopen the installed app while online and allow the browser time to check and download the new worker. Use **Update Now** only at a safe gameplay boundary, or choose **Later**; verify the new app version after its controlled reload. This procedure describes the implemented flow, not a real Version 1-to-Version 2 verification of this release.
+
+Useful checks: `npm test -- tests/unit/offline.test.ts tests/integration/offline-update.test.tsx`, `npm run build`, and `npm run test:e2e`. The browser tests cover prepared-cache offline flows; they do not simulate a real deployment update between two installed production versions. Keep `sw.js` and `index.html` revalidatable on the host.
 
 The bolt mark, helmet and mode artwork are original SVGs. The build ships dependency notices in `dist/licenses.md`, with Inter, Anton and Tailwind notices under `dist/licenses/`.
 

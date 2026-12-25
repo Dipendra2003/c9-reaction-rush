@@ -1,3 +1,5 @@
+import { handleActivationMessage } from '../protocol'
+
 // The build injects this manifest into the worker before it runs.
 declare const self: ServiceWorkerGlobalScope & {
   precache: { version: string; paths: string[] }
@@ -12,6 +14,10 @@ const index = new URL('index.html', scope).href
 self.addEventListener('install', (event) => {
   const requests = [...urls].map((url) => new Request(url, { cache: 'reload' }))
   event.waitUntil(caches.open(current).then((cache) => cache.addAll(requests)))
+})
+
+self.addEventListener('message', (event) => {
+  handleActivationMessage(event.data, (activation) => event.waitUntil(activation), () => self.skipWaiting())
 })
 
 // Leave updates waiting while older tabs use their matching cache.

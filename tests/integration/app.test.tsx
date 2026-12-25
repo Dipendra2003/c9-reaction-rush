@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { App } from '../../src/app/App'
@@ -78,3 +78,39 @@ describe('arcade shell', () => {
     expect(screen.getByRole('button', { name: 'Reload arcade' })).toBeVisible()
   })
 })
+
+  it('exposes a waiting service-worker update without activating it', async () => {
+    const createWorker = (state: ServiceWorkerState) => Object.assign(new EventTarget(), { state, skipWaiting: vi.fn() })
+    const active = createWorker('activated')
+    const registration = Object.assign(new EventTarget(), {
+      active,
+      installing: null as ReturnType<typeof createWorker> | null,
+      waiting: null as ReturnType<typeof createWorker> | null,
+    })
+    const serviceWorker = Object.assign(new EventTarget(), {
+      register: vi.fn().mockResolvedValue(registration),
+      controller: active,
+    })
+    vi.stubEnv('PROD', true)
+    vi.stubGlobal('navigator', { serviceWorker })
+
+    const app = render(<App />)
+    try {
+      await waitFor(() => expect(app.container.querySelector('.app')).toHaveAttribute('data-offline-registration', 'registered'))
+      const installing = createWorker('installing')
+      registration.installing = installing
+      registration.dispatchEvent(new Event('updatefound'))
+      registration.installing = null
+      registration.waiting = installing
+      installing.state = 'installed'
+      installing.dispatchEvent(new Event('statechange'))
+
+      await waitFor(() => expect(app.container.querySelector('.app')).toHaveAttribute('data-offline-update-waiting', 'true'))
+      expect(installing.skipWaiting).not.toHaveBeenCalled()
+      expect(serviceWorker.controller).toBe(active)
+    } finally {
+      app.unmount()
+      vi.unstubAllGlobals()
+      vi.unstubAllEnvs()
+    }
+  })

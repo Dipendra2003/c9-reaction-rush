@@ -1,29 +1,246 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { registerOffline } from '../../src/offline/register'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { OfflineLifecycleState } from '../../src/offline/register'
+import { ACTIVATE_UPDATE_MESSAGE, handleActivationMessage } from '../../src/offline/protocol'
 
-afterEach(() => {
-  vi.unstubAllGlobals()
+type OfflineModule = typeof import('../../src/offline/register')
+
+class MockWorker extends EventTarget {
+  skipWaiting = vi.fn()
+  postMessage = vi.fn()
+  state: ServiceWorkerState
+
+  constructor(state: ServiceWorkerState) {
+    super()
+    this.state = state
+  }
+
+  changeState(state: ServiceWorkerState) {
+    this.state = state
+    this.dispatchEvent(new Event('statechange'))
+  }
+}
+
+interface MockRegistration extends EventTarget {
+  active: MockWorker | null
+  installing: MockWorker | null
+  waiting: MockWorker | null
+}
+
+function mockRegistration(options: {
+  active?: MockWorker | null
+  installing?: MockWorker | null
+  waiting?: MockWorker | null
+} = {}) {
+  return Object.assign(new EventTarget(), {
+    active: options.active ?? null,
+    installing: options.installing ?? null,
+    waiting: options.waiting ?? null,
+  })
+}
+
+function mockServiceWorker(registration: MockRegistration, controller: MockWorker | null = null) {
+  const register = vi.fn().mockResolvedValue(registration)
+  const container = Object.assign(new EventTarget(), {
+    register,
+    get controller() {
+      return controller
+    },
+  }) as unknown as ServiceWorkerContainer
+  vi.stubGlobal('navigator', { serviceWorker: container })
+  return { container, register }
+}
+
+let offline: OfflineModule
+
+beforeEach(async () => {
+  vi.resetModules()
+  offline = await import('../../src/offline/register')
 })
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe('offline startup', () => {
   it('degrades gracefully without service worker support', async () => {
-    await expect(registerOffline()).resolves.toBe(false)
+    await expect(offline.registerOffline()).resolves.toBe(false)
+    expect(offline.getOfflineLifecycleState().registration).toBe('unsupported')
   })
 
   it('does not report readiness when the browser discards an installing worker', async () => {
     // Registration can resolve before the browser has finished installing the cache.
-    const worker = Object.assign(new EventTarget(), { state: 'installing' })
+    const worker = new MockWorker('installing')
     const removal = vi.spyOn(worker, 'removeEventListener')
-    vi.stubGlobal('navigator', {
-      serviceWorker: { register: () => Promise.resolve({ installing: worker }) },
-    })
+    const registration = mockRegistration({ installing: worker })
+    mockServiceWorker(registration)
 
-    const readiness = registerOffline()
+    const readiness = offline.registerOffline()
     await Promise.resolve()
-    worker.state = 'redundant'
-    worker.dispatchEvent(new Event('statechange'))
+    worker.changeState('redundant')
 
     await expect(readiness).resolves.toBe(false)
     expect(removal).toHaveBeenCalledWith('statechange', expect.any(Function))
+    expect(offline.getOfflineLifecycleState().updateWaiting).toBe(false)
+  })
+
+  it('does not report the first installation as an application update', async () => {
+    const worker = new MockWorker('installing')
+    const registration = mockRegistration({ installing: worker })
+    mockServiceWorker(registration)
+
+    const readiness = offline.registerOffline()
+    await Promise.resolve()
+    registration.installing = null
+    registration.waiting = worker
+    worker.changeState('installed')
+
+    expect(offline.getOfflineLifecycleState().updateWaiting).toBe(false)
+    worker.changeState('activated')
+    await expect(readiness).resolves.toBe(true)
+  })
+
+  it('detects an already waiting worker when registration starts', async () => {
+    const active = new MockWorker('activated')
+    const waiting = new MockWorker('installed')
+    const registration = mockRegistration({ active, waiting })
+    mockServiceWorker(registration, active)
+
+    await expect(offline.registerOffline()).resolves.toBe(true)
+    expect(offline.getOfflineLifecycleState().updateWaiting).toBe(true)
+  })
+
+  it('requests activation once and resolves only after the waiting worker controls this page', async () => {
+    const active = new MockWorker('activated')
+    const waiting = new MockWorker('installed')
+    const registration = mockRegistration({ active, waiting })
+    let controller: MockWorker | null = active
+    const serviceWorker = Object.assign(new EventTarget(), {
+      register: vi.fn().mockResolvedValue(registration),
+    })
+    Object.defineProperty(serviceWorker, 'controller', { get: () => controller })
+    vi.stubGlobal('navigator', { serviceWorker })
+
+    await expect(offline.registerOffline()).resolves.toBe(true)
+    const activation = offline.activateWaitingUpdate()
+    const duplicateActivation = offline.activateWaitingUpdate()
+    await Promise.resolve()
+
+    expect(duplicateActivation).toBe(activation)
+    expect(waiting.postMessage).toHaveBeenCalledTimes(1)
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: ACTIVATE_UPDATE_MESSAGE })
+    expect(waiting.skipWaiting).not.toHaveBeenCalled()
+
+    controller = waiting
+    serviceWorker.dispatchEvent(new Event('controllerchange'))
+    await expect(activation).resolves.toBe(true)
+  })
+
+  it('fails safely when the waiting worker becomes redundant or cannot receive the request', async () => {
+    const active = new MockWorker('activated')
+    const waiting = new MockWorker('installed')
+    const registration = mockRegistration({ active, waiting })
+    const { container } = mockServiceWorker(registration, active)
+    await offline.registerOffline()
+
+    waiting.postMessage.mockImplementation(() => { throw new Error('message failed') })
+    await expect(offline.activateWaitingUpdate()).resolves.toBe(false)
+    waiting.postMessage.mockImplementation(() => undefined)
+
+    const activation = offline.activateWaitingUpdate()
+    await Promise.resolve()
+    waiting.changeState('redundant')
+    await expect(activation).resolves.toBe(false)
+    expect(container.controller).toBe(active)
+  })
+
+  it('only asks the worker to skip waiting after the explicit activation message', () => {
+    const skipWaiting = vi.fn().mockResolvedValue(undefined)
+    const waitUntil = vi.fn()
+
+    handleActivationMessage({ type: 'OTHER_MESSAGE' }, waitUntil, skipWaiting)
+    expect(skipWaiting).not.toHaveBeenCalled()
+    expect(waitUntil).not.toHaveBeenCalled()
+    handleActivationMessage({ type: ACTIVATE_UPDATE_MESSAGE }, waitUntil, skipWaiting)
+    expect(skipWaiting).toHaveBeenCalledTimes(1)
+    expect(waitUntil).toHaveBeenCalledWith(skipWaiting.mock.results[0]?.value)
+  })
+
+  it('detects a newly installed worker after updatefound and leaves the active worker in control', async () => {
+    const active = new MockWorker('activated')
+    const registration = mockRegistration({ active })
+    const { container: serviceWorker } = mockServiceWorker(registration, active)
+
+    await expect(offline.registerOffline()).resolves.toBe(true)
+    const installing = new MockWorker('installing')
+    registration.installing = installing
+    registration.dispatchEvent(new Event('updatefound'))
+    registration.installing = null
+    registration.waiting = installing
+    installing.changeState('installed')
+
+    expect(offline.getOfflineLifecycleState().updateWaiting).toBe(true)
+    expect(offline.getOfflineLifecycleState().registration).toBe('registered')
+    expect(installing.skipWaiting).not.toHaveBeenCalled()
+    expect(serviceWorker.controller).toBe(active)
+  })
+
+  it('does not report a failed installing worker as a waiting update', async () => {
+    const active = new MockWorker('activated')
+    const registration = mockRegistration({ active })
+    mockServiceWorker(registration, active)
+    await offline.registerOffline()
+
+    const installing = new MockWorker('installing')
+    registration.installing = installing
+    registration.dispatchEvent(new Event('updatefound'))
+    registration.installing = null
+    installing.changeState('redundant')
+
+    expect(offline.getOfflineLifecycleState().updateWaiting).toBe(false)
+  })
+
+  it('handles registration failures without throwing', async () => {
+    const container = Object.assign(new EventTarget(), {
+      register: vi.fn().mockRejectedValue(new Error('registration failed')),
+    })
+    vi.stubGlobal('navigator', { serviceWorker: container })
+
+    await expect(offline.registerOffline()).resolves.toBe(false)
+    expect(offline.getOfflineLifecycleState().registration).toBe('error')
+  })
+
+  it('notifies each subscriber once and stops notifying after unsubscribe', async () => {
+    const active = new MockWorker('activated')
+    const registration = mockRegistration({ active })
+    const { register } = mockServiceWorker(registration, active)
+    const first = vi.fn<(snapshot: OfflineLifecycleState) => void>()
+    const second = vi.fn<(snapshot: OfflineLifecycleState) => void>()
+    const unsubscribeFirst = offline.subscribeOfflineLifecycle(first)
+    const unsubscribeSecond = offline.subscribeOfflineLifecycle(second)
+    first.mockClear()
+    second.mockClear()
+
+    const readiness = offline.registerOffline()
+    expect(offline.registerOffline()).toBe(readiness)
+    await readiness
+    const installing = new MockWorker('installing')
+    registration.installing = installing
+    registration.dispatchEvent(new Event('updatefound'))
+    registration.installing = null
+    registration.waiting = installing
+    installing.changeState('installed')
+
+    const waitingNotifications = (listener: typeof first) => listener.mock.calls.filter(([snapshot]) => snapshot.updateWaiting)
+    expect(waitingNotifications(first)).toHaveLength(1)
+    expect(waitingNotifications(second)).toHaveLength(1)
+    unsubscribeFirst()
+    const firstCallCount = first.mock.calls.length
+    const secondCallCount = second.mock.calls.length
+    installing.changeState('redundant')
+    expect(waitingNotifications(first)).toHaveLength(1)
+    expect(waitingNotifications(second)).toHaveLength(1)
+    expect(first).toHaveBeenCalledTimes(firstCallCount)
+    expect(second).toHaveBeenCalledTimes(secondCallCount + 1)
+    unsubscribeSecond()
+    expect(await offline.registerOffline()).toBe(true)
+    expect(register).toHaveBeenCalledTimes(1)
   })
 })

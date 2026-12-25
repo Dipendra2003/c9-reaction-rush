@@ -13,8 +13,9 @@ interface PageProps {
   onFeedback: () => void
   eventGame?: PrecisionChallenge
 }
+  onGameplayActiveChange?: (active: boolean) => void
 
-export default function PrecisionTapPage({ onFeedback, eventGame }: PageProps) {
+export default function PrecisionTapPage({ onFeedback, onGameplayActiveChange, eventGame }: PageProps) {
   const [game] = useState(() => eventGame ?? new PrecisionChallenge())
   const state = useSyncExternalStore(game.subscribe, game.getSnapshot)
   const [showHelp, setShowHelp] = useState(false)
@@ -24,9 +25,14 @@ export default function PrecisionTapPage({ onFeedback, eventGame }: PageProps) {
   const stats = scorePrecision('outcomes' in state ? state.outcomes : [])
 
   useLayoutEffect(() => {
+  const gameplayActive = active
     if (eventGame) return // The event owns interruption and cleanup for the entire run.
     const interrupt = () => game.interrupt()
     function visibilityChanged() {
+  useLayoutEffect(() => {
+    if (!eventGame) onGameplayActiveChange?.(gameplayActive)
+  }, [eventGame, gameplayActive, onGameplayActiveChange])
+
       if (document.hidden) interrupt()
     }
     document.addEventListener('visibilitychange', visibilityChanged)
@@ -36,9 +42,10 @@ export default function PrecisionTapPage({ onFeedback, eventGame }: PageProps) {
       window.removeEventListener('pagehide', interrupt)
       game.reset()
     }
-  }, [game, eventGame])
+  }, [game, eventGame, onGameplayActiveChange])
 
   function begin() {
+      onGameplayActiveChange?.(false)
     if (document.hidden) return
     if (active) game.retry()
     else game.start()

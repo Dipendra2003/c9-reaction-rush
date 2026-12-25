@@ -49,12 +49,21 @@ function ActiveGame({ state, onFeedback }: {
   }
 }
 
-export default function EventPage({ onFeedback }: { onFeedback: () => void }) {
+export default function EventPage({
+  onFeedback, onGameplayActiveChange,
+}: { onFeedback: () => void; onGameplayActiveChange?: (active: boolean) => void }) {
   const [event] = useState(() => new EventChallenge())
   const state = useSyncExternalStore(event.subscribe, event.getSnapshot)
   const root = useRef<HTMLDivElement>(null)
   const watchIdle = state.phase === 'setup' || state.phase === 'intro' || state.phase === 'results'
     || (state.phase === 'playing' && state.mode === 'reaction-test')
+  const gameplayActive = state.phase === 'setup' || state.phase === 'intro' || state.phase === 'playing' || state.phase === 'finishing'
+
+  useLayoutEffect(() => {
+    onGameplayActiveChange?.(gameplayActive)
+  }, [gameplayActive, onGameplayActiveChange])
+
+  useLayoutEffect(() => () => onGameplayActiveChange?.(false), [onGameplayActiveChange])
 
   useLayoutEffect(() => {
     function interrupt() {
@@ -69,8 +78,9 @@ export default function EventPage({ onFeedback }: { onFeedback: () => void }) {
       document.removeEventListener('visibilitychange', visibilityChanged)
       window.removeEventListener('pagehide', interrupt)
       event.reset()
+      onGameplayActiveChange?.(false)
     }
-  }, [event])
+  }, [event, onGameplayActiveChange])
 
   useLayoutEffect(() => {
     if (state.phase === 'finishing') return
