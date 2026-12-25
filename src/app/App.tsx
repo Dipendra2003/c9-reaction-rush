@@ -1,5 +1,5 @@
 import { MotionConfig } from 'framer-motion'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Header } from './Header'
 import { eventRoute, memoryRoute, precisionRoute, reactionRoute, useRoute } from './navigation'
 import { ArcadePage } from '../features/modes/ArcadePage'
@@ -12,6 +12,8 @@ import { SettingsPage } from '../features/settings/SettingsPage'
 import { readSettings, saveSettings, type Settings } from '../features/settings/settings'
 import { playFeedback } from '../services/audio'
 import { activateWaitingUpdate, getOfflineLifecycleState, registerOffline, subscribeOfflineLifecycle } from '../offline/register'
+import { acquireGameplayLock, releaseGameplayLock, withExclusiveGameplayLock } from '../offline/gameplay-coordination'
+import { CLIENT_ACTIVITY_REQUEST_MESSAGE, CLIENT_ACTIVITY_RESPONSE_MESSAGE } from '../offline/protocol'
 import { OfflineUpdateNotice, type OfflineUpdateNoticeStatus } from '../components/OfflineUpdateNotice'
 
 const HistoricalResultsPage = lazy(() => import('../features/leaderboard/HistoricalResultsPage'))
@@ -28,12 +30,33 @@ export function App({ reload = reloadCurrentPage }: { reload?: () => void } = {}
   const [gameplayActive, setGameplayActive] = useState(false)
   const [updateDismissed, setUpdateDismissed] = useState(false)
   const [updateStatus, setUpdateStatus] = useState<OfflineUpdateNoticeStatus>('idle')
+  const [coordinationMessage, setCoordinationMessage] = useState('')
+  const gameplayActiveRef = useRef(false)
   const reloadStarted = useRef(false)
 
   useEffect(() => {
     const unsubscribe = subscribeOfflineLifecycle(setOfflineLifecycle)
+    const serviceWorker = 'serviceWorker' in navigator ? navigator.serviceWorker : null
+    const replyToActivityCheck = (event: MessageEvent<unknown>) => {
+      const { data } = event
+      if (
+        typeof data !== 'object' || data === null || !('type' in data) ||
+        data.type !== CLIENT_ACTIVITY_REQUEST_MESSAGE || !('requestId' in data) ||
+        typeof data.requestId !== 'string'
+      ) return
+      event.ports[0]?.postMessage({
+        type: CLIENT_ACTIVITY_RESPONSE_MESSAGE,
+        requestId: data.requestId,
+        active: gameplayActiveRef.current,
+      })
+    }
+    serviceWorker?.addEventListener('message', replyToActivityCheck)
     if (import.meta.env.PROD) void registerOffline().then(setOfflineReady)
-    return unsubscribe
+    return () => {
+      unsubscribe()
+      serviceWorker?.removeEventListener('message', replyToActivityCheck)
+      releaseGameplayLock()
+    }
   }, [])
 
   useLayoutEffect(() => {
@@ -51,18 +74,39 @@ export function App({ reload = reloadCurrentPage }: { reload?: () => void } = {}
     if (!settings.sound && next.sound) void playFeedback()
   }
 
+  const onGameplayActiveChange = useCallback((active: boolean) => {
+    gameplayActiveRef.current = active
+    setGameplayActive(active)
+    setCoordinationMessage('')
+    if (!active) releaseGameplayLock()
+  }, [])
+
+  const onGameplayStart = useCallback(async () => {
+    const acquired = await acquireGameplayLock()
+    if (!acquired) {
+      setCoordinationMessage('A version update is being applied in another tab, or safe cross-tab coordination is unavailable. Wait and try starting again.')
+      return false
+    }
+    gameplayActiveRef.current = true
+    setGameplayActive(true)
+    setCoordinationMessage('')
+    return true
+  }, [])
+
   async function updateNow() {
     if (gameplayActive || !offlineLifecycle.updateWaiting || updateStatus === 'activating') return
     setUpdateStatus('activating')
     try {
-      setUpdateStatus(await activateWaitingUpdate() ? 'activated' : 'error')
+      const result = await withExclusiveGameplayLock(activateWaitingUpdate)
+      setUpdateStatus(result.acquired && result.value ? 'activated' : 'blocked')
     } catch {
       setUpdateStatus('error')
     }
   }
 
   const showUpdateNotice = !updateDismissed && (
-    offlineLifecycle.updateWaiting || updateStatus === 'activating' || updateStatus === 'activated' || updateStatus === 'error'
+    offlineLifecycle.updateWaiting || updateStatus === 'activating' || updateStatus === 'activated' ||
+    updateStatus === 'blocked' || updateStatus === 'error'
   )
 
   return (
@@ -96,23 +140,29 @@ export function App({ reload = reloadCurrentPage }: { reload?: () => void } = {}
               : 'Settings are temporary while local storage is unavailable.'}
           </p>
         )}
+        {coordinationMessage && <p role="status" className="storage-notice">{coordinationMessage}</p>}
         <main id="main" tabIndex={-1}>
           {'resultMode' in route ? (
             <Suspense fallback={<p role="status" className="shell py-16">Loading saved result…</p>}>
               <HistoricalResultsPage mode={route.resultMode} attemptId={route.attemptId ?? ''} />
             </Suspense>
           ) : route.href === '#/settings' ? (
-            <SettingsPage settings={settings} onChange={changeSettings} offlineReady={offlineReady} />
+            <SettingsPage
+              settings={settings}
+              onChange={changeSettings}
+              offlineReady={offlineReady}
+              offlineLifecycle={offlineLifecycle}
+            />
           ) : route.href === '#/leaderboard' ? (
             <LeaderboardPage key={route.initialMode} initialMode={route.initialMode} />
           ) : route === eventRoute ? (
-            <EventPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
+            <EventPage onFeedback={feedback} onGameplayStart={onGameplayStart} onGameplayActiveChange={onGameplayActiveChange} />
           ) : route === reactionRoute ? (
-            <ReactionTestPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
+            <ReactionTestPage onFeedback={feedback} onGameplayStart={onGameplayStart} onGameplayActiveChange={onGameplayActiveChange} />
           ) : route === precisionRoute ? (
-            <PrecisionTapPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
+            <PrecisionTapPage onFeedback={feedback} onGameplayStart={onGameplayStart} onGameplayActiveChange={onGameplayActiveChange} />
           ) : route === memoryRoute ? (
-            <MemoryFlashPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
+            <MemoryFlashPage onFeedback={feedback} onGameplayStart={onGameplayStart} onGameplayActiveChange={onGameplayActiveChange} />
           ) : (
             <ArcadePage onFeedback={feedback} />
           )}

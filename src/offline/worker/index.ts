@@ -1,4 +1,5 @@
-import { handleActivationMessage } from '../protocol'
+import { ACTIVATION_RESPONSE_MESSAGE, handleActivationMessage, handleCacheVersionRequest } from '../protocol'
+import { canActivateSafely } from './safety'
 
 // The build injects this manifest into the worker before it runs.
 declare const self: ServiceWorkerGlobalScope & {
@@ -17,7 +18,21 @@ self.addEventListener('install', (event) => {
 })
 
 self.addEventListener('message', (event) => {
-  handleActivationMessage(event.data, (activation) => event.waitUntil(activation), () => self.skipWaiting())
+  if (handleCacheVersionRequest(event.data, self.precache.version, (response) => event.ports[0]?.postMessage(response))) return
+  handleActivationMessage(
+    event.data,
+    (activation) => event.waitUntil(activation),
+    () => self.skipWaiting(),
+    async () => {
+      try {
+        const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+        return await canActivateSafely(clients)
+      } catch {
+        return false
+      }
+    },
+    (status) => event.ports[0]?.postMessage({ type: ACTIVATION_RESPONSE_MESSAGE, status }),
+  )
 })
 
 // Leave updates waiting while older tabs use their matching cache.

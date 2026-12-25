@@ -6,11 +6,12 @@ import { ErrorBoundary } from '../../src/components/ErrorBoundary'
 import { recordScore } from '../../src/features/leaderboard/leaderboard'
 import { readSettings } from '../../src/features/settings/settings'
 import { GameSession } from '../../src/game/session'
+import { APP_BUILD_ID, APP_VERSION } from '../../src/app/buildInfo'
 
 describe('arcade shell', () => {
   it('offers three playable modes without creating scores', () => {
     render(<App />)
-    expect(screen.getByLabelText('Version 3')).toBeVisible()
+    expect(screen.getByLabelText(`Version ${APP_VERSION}`)).toBeVisible()
     expect(screen.getByRole('link', { name: 'Play Reaction Test' })).toHaveAttribute('href', '#/reaction-test')
     expect(screen.getByRole('link', { name: 'Play Precision Tap' })).toHaveAttribute('href', '#/precision-tap')
     expect(screen.getByRole('link', { name: 'Play Memory Flash' })).toHaveAttribute('href', '#/memory-flash')
@@ -42,7 +43,7 @@ describe('arcade shell', () => {
   it('renders Event Challenge immediately when its route is opened', () => {
     window.history.replaceState(null, '', '#/event-challenge')
     render(<App />)
-    expect(screen.getByLabelText('Version 3')).toBeVisible()
+    expect(screen.getByLabelText(`Version ${APP_VERSION}`)).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Event Challenge' })).toBeVisible()
     expect(screen.queryByText('Loading Event Challenge…')).toBeNull()
   })
@@ -58,6 +59,18 @@ describe('arcade shell', () => {
     expect(screen.getByRole('switch', { name: 'Sound effects' })).not.toBeChecked()
     await user.click(screen.getByRole('switch', { name: 'Reduce motion' }))
     expect(readSettings().value).toEqual({ sound: false, reducedMotion: true })
+  })
+
+  it('shows the build-derived version and runtime offline details in Settings', () => {
+    window.history.replaceState(null, '', '#/settings')
+    render(<App />)
+
+    expect(screen.getByLabelText(`Version ${APP_VERSION}`)).toBeVisible()
+    expect(screen.getByText('Application version').parentElement).toHaveTextContent(APP_VERSION)
+    expect(screen.getByText('Build ID').parentElement).toHaveTextContent(APP_BUILD_ID)
+    expect(screen.getByText('Active cache version').parentElement).toHaveTextContent('Unavailable')
+    expect(screen.getByText('Waiting update').parentElement).toHaveTextContent('None')
+    expect(screen.getByText('Offline readiness').parentElement).toHaveTextContent('Not checked')
   })
 
   it('shows only the selected mode and orders completed runs by score', async () => {

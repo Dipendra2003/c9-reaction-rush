@@ -50,8 +50,8 @@ function ActiveGame({ state, onFeedback }: {
 }
 
 export default function EventPage({
-  onFeedback, onGameplayActiveChange,
-}: { onFeedback: () => void; onGameplayActiveChange?: (active: boolean) => void }) {
+  onFeedback, onGameplayStart, onGameplayActiveChange,
+}: { onFeedback: () => void; onGameplayStart?: () => Promise<boolean>; onGameplayActiveChange?: (active: boolean) => void }) {
   const [event] = useState(() => new EventChallenge())
   const state = useSyncExternalStore(event.subscribe, event.getSnapshot)
   const root = useRef<HTMLDivElement>(null)
@@ -82,6 +82,18 @@ export default function EventPage({
     }
   }, [event, onGameplayActiveChange])
 
+  async function startChallenge() {
+    if (onGameplayStart && !(await onGameplayStart())) return
+    onFeedback()
+    event.setup()
+  }
+
+  async function replayChallenge() {
+    if (onGameplayStart && !(await onGameplayStart())) return
+    onFeedback()
+    event.setup()
+  }
+
   useLayoutEffect(() => {
     if (state.phase === 'finishing') return
     root.current?.scrollIntoView?.({ block: 'start' })
@@ -101,9 +113,9 @@ export default function EventPage({
       {state.phase === 'playing' || state.phase === 'finishing' ? (
         <ActiveGame state={state} onFeedback={onFeedback} />
       ) : state.phase === 'results' ? (
-        <EventResults report={state.report} onReplay={() => { onFeedback(); event.setup() }} />
+        <EventResults report={state.report} onReplay={() => { void replayChallenge() }} />
       ) : (
-        <EventLobby state={state} event={event} onFeedback={onFeedback} />
+        <EventLobby state={state} event={event} onFeedback={onFeedback} onStartChallenge={() => { void startChallenge() }} />
       )}
       {watchIdle && <IdleReset key={state.phase} event={event} />}
     </div>

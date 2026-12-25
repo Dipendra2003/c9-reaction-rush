@@ -8,7 +8,7 @@ import { playerName } from './player'
 import { EVENT_MAX } from './scoring'
 
 type Lobby = Extract<EventState, { phase: 'welcome' | 'setup' | 'intro' }>
-type LobbyProps = { state: Lobby; event: EventChallenge; onFeedback: () => void }
+type LobbyProps = { state: Lobby; event: EventChallenge; onFeedback: () => void; onStartChallenge: () => void }
 
 const notices: Record<ResetReason, string> = {
   interrupted: 'The tab was hidden. The previous session has been cleared.',
@@ -55,7 +55,7 @@ function Lineup({ state }: { state: Lobby }) {
   )
 }
 
-function PlayerSetup({ event, onFeedback }: Omit<LobbyProps, 'state'>) {
+function PlayerSetup({ event, onFeedback }: Omit<LobbyProps, 'state' | 'onStartChallenge'>) {
   const [input, setInput] = useState('')
   const player = playerName(input)
   return (
@@ -76,7 +76,7 @@ function PlayerSetup({ event, onFeedback }: Omit<LobbyProps, 'state'>) {
   )
 }
 
-export function EventLobby({ state, event, onFeedback }: LobbyProps) {
+export function EventLobby({ state, event, onFeedback, onStartChallenge }: LobbyProps) {
   return (
     <section className="shell event-lobby" data-leg={state.phase === 'intro' ? state.mode : undefined}>
       <div className="event-copy">
@@ -90,7 +90,7 @@ export function EventLobby({ state, event, onFeedback }: LobbyProps) {
               <span><Clock3 size={18} aria-hidden="true" /> Allow 3–4 min</span>
             </div>
             {state.reason && <p role="status" className="event-notice">{notices[state.reason]}</p>}
-            <button className="event-action action" onClick={() => { onFeedback(); event.setup() }}>
+            <button className="event-action action" onClick={onStartChallenge}>
               <Play size={19} fill="currentColor" aria-hidden="true" /> Start Challenge
             </button>
           </>

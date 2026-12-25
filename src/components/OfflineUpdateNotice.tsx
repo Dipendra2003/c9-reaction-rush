@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react'
 
-export type OfflineUpdateNoticeStatus = 'idle' | 'activating' | 'activated' | 'error'
+export type OfflineUpdateNoticeStatus = 'idle' | 'activating' | 'activated' | 'blocked' | 'error'
 
 interface OfflineUpdateNoticeProps {
   gameplayActive: boolean
@@ -21,6 +21,8 @@ export function OfflineUpdateNotice({
       ? 'Preparing the update. Your current version remains available.'
       : status === 'error'
         ? 'The update could not be activated. Your current version is still available.'
+        : status === 'blocked'
+          ? 'The update could not be activated safely. Finish or close other game tabs, then try again; your current version is still available.'
         : gameplayActive
           ? 'Finish or exit your current game before updating. Your run will not be interrupted.'
           : 'A new game version is ready to install.'

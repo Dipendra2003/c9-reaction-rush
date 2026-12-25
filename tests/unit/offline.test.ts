@@ -1,8 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OfflineLifecycleState } from '../../src/offline/register'
-import { ACTIVATE_UPDATE_MESSAGE, handleActivationMessage } from '../../src/offline/protocol'
+import {
+  ACTIVATE_UPDATE_MESSAGE,
+  handleActivationMessage,
+  handleCacheVersionRequest,
+} from '../../src/offline/protocol'
 
 type OfflineModule = typeof import('../../src/offline/register')
+
+function hasMessageType(data: unknown, type: string) {
+  return typeof data === 'object' && data !== null && 'type' in data && data.type === type
+}
 
 class MockWorker extends EventTarget {
   skipWaiting = vi.fn()
@@ -124,8 +132,10 @@ describe('offline startup', () => {
     await Promise.resolve()
 
     expect(duplicateActivation).toBe(activation)
-    expect(waiting.postMessage).toHaveBeenCalledTimes(1)
-    expect(waiting.postMessage).toHaveBeenCalledWith({ type: ACTIVATE_UPDATE_MESSAGE })
+    const activationMessages = waiting.postMessage.mock.calls.filter(([data]) => hasMessageType(data, ACTIVATE_UPDATE_MESSAGE))
+    expect(activationMessages).toHaveLength(1)
+    expect(activationMessages[0]?.[0]).toEqual({ type: ACTIVATE_UPDATE_MESSAGE })
+    expect(activationMessages[0]?.[1]).toHaveLength(1)
     expect(waiting.skipWaiting).not.toHaveBeenCalled()
 
     controller = waiting
@@ -151,16 +161,35 @@ describe('offline startup', () => {
     expect(container.controller).toBe(active)
   })
 
-  it('only asks the worker to skip waiting after the explicit activation message', () => {
+  it('only asks the worker to skip waiting after an explicit safe activation request', async () => {
     const skipWaiting = vi.fn().mockResolvedValue(undefined)
-    const waitUntil = vi.fn()
+    const activations: Promise<void>[] = []
+    const waitUntil = (activation: Promise<void>) => activations.push(activation)
+    const respond = vi.fn()
 
     handleActivationMessage({ type: 'OTHER_MESSAGE' }, waitUntil, skipWaiting)
     expect(skipWaiting).not.toHaveBeenCalled()
-    expect(waitUntil).not.toHaveBeenCalled()
-    handleActivationMessage({ type: ACTIVATE_UPDATE_MESSAGE }, waitUntil, skipWaiting)
+    expect(activations).toHaveLength(0)
+    handleActivationMessage({ type: ACTIVATE_UPDATE_MESSAGE }, waitUntil, skipWaiting, () => Promise.resolve(false), respond)
+    await activations[0]
+    expect(skipWaiting).not.toHaveBeenCalled()
+    expect(respond).toHaveBeenLastCalledWith('blocked')
+
+    handleActivationMessage({ type: ACTIVATE_UPDATE_MESSAGE }, waitUntil, skipWaiting, () => Promise.resolve(true), respond)
+    await activations[1]
     expect(skipWaiting).toHaveBeenCalledTimes(1)
-    expect(waitUntil).toHaveBeenCalledWith(skipWaiting.mock.results[0]?.value)
+    expect(respond).toHaveBeenLastCalledWith('accepted')
+  })
+
+  it('answers cache-version requests with the worker build hash', () => {
+    const respond = vi.fn()
+    expect(handleCacheVersionRequest(
+      { type: 'C9_REACTION_RUSH_GET_CACHE_VERSION' },
+      '0123456789abcdef',
+      respond,
+    )).toBe(true)
+    expect(respond).toHaveBeenCalledWith({ type: 'C9_REACTION_RUSH_CACHE_VERSION', version: '0123456789abcdef' })
+    expect(handleCacheVersionRequest({ type: 'OTHER_MESSAGE' }, '0123456789abcdef', respond)).toBe(false)
   })
 
   it('detects a newly installed worker after updatefound and leaves the active worker in control', async () => {

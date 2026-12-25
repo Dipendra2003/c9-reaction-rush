@@ -2,10 +2,20 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { App } from '../../src/app/App'
-import { ACTIVATE_UPDATE_MESSAGE } from '../../src/offline/protocol'
+import {
+  ACTIVATE_UPDATE_MESSAGE,
+  CACHE_VERSION_REQUEST_MESSAGE,
+  CACHE_VERSION_RESPONSE_MESSAGE,
+  CLIENT_ACTIVITY_REQUEST_MESSAGE,
+  CLIENT_ACTIVITY_RESPONSE_MESSAGE,
+} from '../../src/offline/protocol'
 
 class MockWorker extends EventTarget {
-  postMessage = vi.fn()
+  postMessage = vi.fn((data: unknown, ports: MessagePort[] = []) => {
+    if (typeof data === 'object' && data !== null && 'type' in data && data.type === CACHE_VERSION_REQUEST_MESSAGE) {
+      ports[0]?.postMessage({ type: CACHE_VERSION_RESPONSE_MESSAGE, version: '1234567890abcdef' })
+    }
+  })
   state: ServiceWorkerState
 
   constructor(state: ServiceWorkerState) {
@@ -49,7 +59,10 @@ it('protects active games, supports Later and explicit activation, and reloads o
   const active = new MockWorker('activated')
   const workerApi = makeRegistration(active)
   vi.stubEnv('PROD', true)
-  vi.stubGlobal('navigator', { serviceWorker: workerApi.serviceWorker })
+  vi.stubGlobal('navigator', {
+    serviceWorker: workerApi.serviceWorker,
+    locks: { request: (_name: string, _options: LockOptions, callback: (lock: Lock | null) => unknown) => Promise.resolve(callback({} as Lock)) },
+  })
   const reload = vi.fn()
 
   const retainedStorage = new Map([
@@ -69,6 +82,15 @@ it('protects active games, supports Later and explicit activation, and reloads o
       if (nameField) await user.type(nameField, label)
       await user.click(await screen.findByRole('button', { name: buttonName }))
     }
+    function queryActivity(requestId: string) {
+      const responsePort = { postMessage: vi.fn() }
+      const event = new MessageEvent('message', {
+        data: { type: CLIENT_ACTIVITY_REQUEST_MESSAGE, requestId },
+      })
+      Object.defineProperty(event, 'ports', { value: [responsePort] })
+      act(() => { workerApi.serviceWorker.dispatchEvent(event) })
+      return responsePort.postMessage
+    }
     async function returnToArcade() {
       await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Arcade' }))
     }
@@ -79,6 +101,11 @@ it('protects active games, supports Later and explicit activation, and reloads o
     }
 
     await startGame('Reaction Player', 'Start challenge')
+    expect(queryActivity('reaction-active')).toHaveBeenCalledWith({
+      type: CLIENT_ACTIVITY_RESPONSE_MESSAGE,
+      requestId: 'reaction-active',
+      active: true,
+    })
     const waiting = new MockWorker('installing')
     workerApi.registration.installing = waiting
     await act(async () => {
@@ -96,6 +123,11 @@ it('protects active games, supports Later and explicit activation, and reloads o
     expect(screen.getByText(/Later hides this notice for the current app session only/i)).toBeVisible()
     expect(screen.getByText(/browser may activate the update after all tabs or windows controlled by the older worker close/i)).toBeVisible()
     await expectBlockedUntilExit()
+    expect(queryActivity('reaction-idle')).toHaveBeenCalledWith({
+      type: CLIENT_ACTIVITY_RESPONSE_MESSAGE,
+      requestId: 'reaction-idle',
+      active: false,
+    })
 
     await user.click(screen.getByRole('link', { name: 'Play Precision Tap' }))
     await startGame('Precision Player', 'Start challenge')
@@ -118,7 +150,9 @@ it('protects active games, supports Later and explicit activation, and reloads o
 
     await user.click(screen.getByRole('button', { name: 'Later' }))
     expect(screen.queryByRole('complementary', { name: 'New game version available' })).toBeNull()
-    expect(waiting.postMessage).not.toHaveBeenCalled()
+    expect(waiting.postMessage.mock.calls.filter(([data]) => (
+      typeof data === 'object' && data !== null && 'type' in data && data.type === ACTIVATE_UPDATE_MESSAGE
+    ))).toHaveLength(0)
     expect(reload).not.toHaveBeenCalled()
 
     app.unmount()
@@ -132,8 +166,12 @@ it('protects active games, supports Later and explicit activation, and reloads o
     expect(reload).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Update Now' }))
-    await waitFor(() => expect(waiting.postMessage).toHaveBeenCalledTimes(2))
-    expect(waiting.postMessage).toHaveBeenLastCalledWith({ type: ACTIVATE_UPDATE_MESSAGE })
+    await waitFor(() => expect(waiting.postMessage.mock.calls.filter(([data]) => (
+      typeof data === 'object' && data !== null && 'type' in data && data.type === ACTIVATE_UPDATE_MESSAGE
+    ))).toHaveLength(2))
+    expect(waiting.postMessage.mock.calls.filter(([data]) => (
+      typeof data === 'object' && data !== null && 'type' in data && data.type === ACTIVATE_UPDATE_MESSAGE
+    ))[1]?.[0]).toEqual({ type: ACTIVATE_UPDATE_MESSAGE })
     expect(reload).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('link', { name: 'Play Memory Flash' }))

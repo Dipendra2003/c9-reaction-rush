@@ -1,19 +1,36 @@
-import { ACTIVATE_UPDATE_MESSAGE } from './protocol'
+import {
+  ACTIVATION_RESPONSE_MESSAGE,
+  ACTIVATE_UPDATE_MESSAGE,
+  CACHE_VERSION_REQUEST_MESSAGE,
+  CACHE_VERSION_RESPONSE_MESSAGE,
+} from './protocol'
 
 export type OfflineRegistrationStatus = 'idle' | 'registering' | 'registered' | 'unsupported' | 'error'
+export type OfflineWorkerState = 'active' | 'active-uncontrolled' | 'installing' | 'unavailable'
 
 export interface OfflineLifecycleState {
   registration: OfflineRegistrationStatus
   updateWaiting: boolean
+  activeWorkerState: OfflineWorkerState
+  activeCacheVersion: string | null
+  waitingCacheVersion: string | null
 }
 
 const listeners = new Set<(state: OfflineLifecycleState) => void>()
 const observedRegistrations = new WeakSet<ServiceWorkerRegistration>()
 const observedWorkers = new WeakSet<ServiceWorker>()
-let state: OfflineLifecycleState = { registration: 'idle', updateWaiting: false }
+const observedContainers = new WeakSet<ServiceWorkerContainer>()
+let state: OfflineLifecycleState = {
+  registration: 'idle',
+  updateWaiting: false,
+  activeWorkerState: 'unavailable',
+  activeCacheVersion: null,
+  waitingCacheVersion: null,
+}
 let registrationTask: Promise<boolean> | undefined
 let activationTask: Promise<boolean> | undefined
 let waitingWorker: ServiceWorker | null = null
+let versionRefresh = 0
 
 export function getOfflineLifecycleState(): OfflineLifecycleState {
   return state
@@ -31,7 +48,13 @@ export function subscribeOfflineLifecycle(listener: (state: OfflineLifecycleStat
 
 function publish(next: Partial<OfflineLifecycleState>) {
   const updated = { ...state, ...next }
-  if (updated.registration === state.registration && updated.updateWaiting === state.updateWaiting) return
+  if (
+    updated.registration === state.registration &&
+    updated.updateWaiting === state.updateWaiting &&
+    updated.activeWorkerState === state.activeWorkerState &&
+    updated.activeCacheVersion === state.activeCacheVersion &&
+    updated.waitingCacheVersion === state.waitingCacheVersion
+  ) return
 
   state = updated
   for (const listener of listeners) {
@@ -41,6 +64,62 @@ function publish(next: Partial<OfflineLifecycleState>) {
       // A subscriber must not interfere with service-worker lifecycle handling.
     }
   }
+}
+
+export function readWorkerCacheVersion(worker: ServiceWorker, timeoutMs = 2_000): Promise<string | null> {
+  if (typeof MessageChannel === 'undefined') return Promise.resolve(null)
+  return new Promise((resolve) => {
+    let channel: MessageChannel | undefined
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    let settled = false
+    const finish = (version: string | null) => {
+      if (settled) return
+      settled = true
+      if (timeout !== undefined) clearTimeout(timeout)
+      channel?.port1.close()
+      resolve(version)
+    }
+    try {
+      channel = new MessageChannel()
+      timeout = setTimeout(() => finish(null), timeoutMs)
+      channel.port1.onmessage = ({ data }: MessageEvent<unknown>) => {
+        if (
+          typeof data === 'object' && data !== null && 'type' in data &&
+          data.type === CACHE_VERSION_RESPONSE_MESSAGE && 'version' in data &&
+          typeof data.version === 'string' && /^[a-f0-9]{16}$/.test(data.version)
+        ) finish(data.version)
+        else finish(null)
+      }
+      worker.postMessage({ type: CACHE_VERSION_REQUEST_MESSAGE }, [channel.port2])
+    } catch {
+      finish(null)
+    }
+  })
+}
+
+function refreshRegistration(registration: ServiceWorkerRegistration, serviceWorker: ServiceWorkerContainer) {
+  const controller = serviceWorker.controller
+  const active = controller ?? registration.active
+  const waiting = controller && registration.waiting?.state === 'installed' ? registration.waiting : null
+  const request = ++versionRefresh
+  if (waitingWorker && waitingWorker !== waiting) waitingWorker = null
+  if (waiting) waitingWorker = waiting
+  publish({
+    activeWorkerState: active?.state === 'activated'
+      ? controller === active ? 'active' : 'active-uncontrolled'
+      : registration.installing ? 'installing' : 'unavailable',
+    updateWaiting: waiting !== null,
+    activeCacheVersion: null,
+    waitingCacheVersion: null,
+  })
+
+  void Promise.all([
+    controller ? readWorkerCacheVersion(controller) : Promise.resolve(null),
+    waiting ? readWorkerCacheVersion(waiting) : Promise.resolve(null),
+  ]).then(([activeCacheVersion, waitingCacheVersion]) => {
+    if (request !== versionRefresh) return
+    publish({ activeCacheVersion, waitingCacheVersion })
+  })
 }
 
 function observeWorker(
@@ -64,6 +143,7 @@ function observeWorker(
       }
       worker.removeEventListener('statechange', checkState)
     }
+    refreshRegistration(registration, serviceWorker)
   }
 
   worker.addEventListener('statechange', checkState)
@@ -74,19 +154,24 @@ function observeRegistration(registration: ServiceWorkerRegistration, serviceWor
   if (observedRegistrations.has(registration)) return
   observedRegistrations.add(registration)
 
+  if (!observedContainers.has(serviceWorker)) {
+    observedContainers.add(serviceWorker)
+    serviceWorker.addEventListener('controllerchange', () => refreshRegistration(registration, serviceWorker))
+  }
+
   registration.addEventListener('updatefound', () => {
     const installing = registration.installing
     if (installing) observeWorker(registration, installing, serviceWorker)
+    refreshRegistration(registration, serviceWorker)
   })
 
   const waiting = registration.waiting
   if (waiting) {
-    waitingWorker = waiting
-    publish({ updateWaiting: true })
     observeWorker(registration, waiting, serviceWorker)
   }
 
   if (registration.installing) observeWorker(registration, registration.installing, serviceWorker)
+  refreshRegistration(registration, serviceWorker)
 }
 
 function waitForActivation(worker: ServiceWorker): Promise<boolean> {
@@ -122,9 +207,11 @@ export function activateWaitingUpdate(): Promise<boolean> {
       window.clearTimeout(timeout)
       serviceWorker.removeEventListener('controllerchange', onControllerChange)
       worker.removeEventListener('statechange', onWorkerStateChange)
+      channel?.port1.close()
       if (!activated) activationTask = undefined
       resolve(activated)
     }
+    let channel: MessageChannel | undefined
     const onControllerChange = () => {
       if (serviceWorker.controller === worker && serviceWorker.controller !== previousController) finish(true)
     }
@@ -135,7 +222,16 @@ export function activateWaitingUpdate(): Promise<boolean> {
     serviceWorker.addEventListener('controllerchange', onControllerChange)
     worker.addEventListener('statechange', onWorkerStateChange)
     try {
-      worker.postMessage({ type: ACTIVATE_UPDATE_MESSAGE })
+      channel = new MessageChannel()
+      channel.port1.onmessage = ({ data }: MessageEvent<unknown>) => {
+        if (
+          typeof data === 'object' && data !== null && 'type' in data &&
+          data.type === ACTIVATION_RESPONSE_MESSAGE && 'status' in data &&
+          (data.status === 'blocked' || data.status === 'failed')
+        ) finish(false)
+      }
+      if (!channel) throw new Error('MessageChannel is unavailable')
+      worker.postMessage({ type: ACTIVATE_UPDATE_MESSAGE }, [channel.port2])
       onControllerChange()
       onWorkerStateChange()
     } catch {
@@ -148,7 +244,7 @@ export function activateWaitingUpdate(): Promise<boolean> {
 
 async function startRegistration(): Promise<boolean> {
   if (!('serviceWorker' in navigator)) {
-    publish({ registration: 'unsupported' })
+    publish({ registration: 'unsupported', activeWorkerState: 'unavailable', activeCacheVersion: null, waitingCacheVersion: null })
     return false
   }
 
@@ -163,7 +259,7 @@ async function startRegistration(): Promise<boolean> {
     const worker = registration.installing ?? registration.waiting
     return worker ? waitForActivation(worker) : false
   } catch {
-    publish({ registration: 'error' })
+    publish({ registration: 'error', activeWorkerState: 'unavailable', activeCacheVersion: null, waitingCacheVersion: null })
     return false
   }
 }

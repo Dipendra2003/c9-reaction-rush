@@ -14,11 +14,12 @@ import './memory.css'
 
 interface PageProps {
   onFeedback: () => void
+  onGameplayStart?: () => Promise<boolean>
   onGameplayActiveChange?: (active: boolean) => void
   eventGame?: MemoryChallenge
 }
 
-export default function MemoryFlashPage({ onFeedback, onGameplayActiveChange, eventGame }: PageProps) {
+export default function MemoryFlashPage({ onFeedback, onGameplayStart, onGameplayActiveChange, eventGame }: PageProps) {
   const [game] = useState(() => eventGame ?? new MemoryChallenge())
   const state = useSyncExternalStore(game.subscribe, game.getSnapshot)
   const [showHelp, setShowHelp] = useState(false)
@@ -50,8 +51,10 @@ export default function MemoryFlashPage({ onFeedback, onGameplayActiveChange, ev
     }
   }, [game, eventGame, onGameplayActiveChange])
 
-  function begin() {
+  async function begin() {
     if (document.hidden) return
+    if (!eventGame && !assignedPlayer && validatePlayerName(nameInput) === null) return
+    if (!eventGame && !gameplayActive && onGameplayStart && !(await onGameplayStart())) return
     const player = eventGame ? undefined : assignedPlayer ?? assignPlayerName(nameInput) ?? undefined
     if (!eventGame && !player) return
     if (player) setAssignedPlayer(player)
@@ -77,7 +80,7 @@ export default function MemoryFlashPage({ onFeedback, onGameplayActiveChange, ev
             </button>
           )}
           {'seconds' in state && (
-            <button onClick={begin}><RotateCcw size={16} aria-hidden="true" /> Retry</button>
+            <button onClick={() => { void begin() }}><RotateCcw size={16} aria-hidden="true" /> Retry</button>
           )}
         </div>
       )}
@@ -101,7 +104,7 @@ export default function MemoryFlashPage({ onFeedback, onGameplayActiveChange, ev
         )}
       </div>
       {state.phase === 'results' ? (
-        <MemoryResults result={state.result} onRetry={begin} />
+        <MemoryResults result={state.result} onRetry={() => { void begin() }} />
       ) : state.phase === 'ready' || state.phase === 'interrupted' ? (
         <div className="flash-arena flash-intro">
           <div className="flash-intro-copy">
@@ -127,7 +130,7 @@ export default function MemoryFlashPage({ onFeedback, onGameplayActiveChange, ev
               className="flash-action action"
               autoFocus={interrupted}
               disabled={!eventGame && !assignedPlayer && validatePlayerName(nameInput) === null}
-              onClick={begin}
+              onClick={() => { void begin() }}
             >
               {interrupted ? <RotateCcw aria-hidden="true" size={18} /> : <Play size={18} fill="currentColor" aria-hidden="true" />}
               {interrupted ? 'Retry' : 'Start challenge'}

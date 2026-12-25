@@ -1,6 +1,7 @@
 import { Volume2, VolumeX } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { routes } from './navigation'
+import { APP_VERSION } from './buildInfo'
 
 function subscribe(listener: () => void) {
   window.addEventListener('online', listener)
@@ -28,7 +29,7 @@ export function Header({ current, sound, onToggleSound }: HeaderProps) {
         <a className="brand" href="#/" aria-label="C9 Reaction Rush home">
           <img width="34" height="34" src={import.meta.env.BASE_URL + 'icons/bolt.svg'} alt="" />
           <span className="display">C9 <span className="text-accent">Rush</span></span>
-          <span className="release-version" aria-label="Version 3">V3</span>
+          <span className="release-version" aria-label={`Version ${APP_VERSION}`}>{APP_VERSION}</span>
         </a>
         <nav className="nav flex" aria-label="Main">
           {routes.map(({ href, label, icon: Icon }) => (

@@ -28,11 +28,12 @@ function announcement(state: ReactionState) {
 
 interface PageProps {
   onFeedback: () => void
+  onGameplayStart?: () => Promise<boolean>
   onGameplayActiveChange?: (active: boolean) => void
   eventGame?: ReactionChallenge
 }
 
-export default function ReactionTestPage({ onFeedback, onGameplayActiveChange, eventGame }: PageProps) {
+export default function ReactionTestPage({ onFeedback, onGameplayStart, onGameplayActiveChange, eventGame }: PageProps) {
   const [game] = useState(() => eventGame ?? new ReactionChallenge())
   const state = useSyncExternalStore(game.subscribe, game.getSnapshot)
   const [showHelp, setShowHelp] = useState(false)
@@ -68,14 +69,27 @@ export default function ReactionTestPage({ onFeedback, onGameplayActiveChange, e
     else if (game.respond()) onFeedback()
   }, [game, onFeedback])
 
-  function advance() {
+  async function advance() {
     if (document.hidden) return
     if (!eventGame && phase === 'ready') {
+      if (!assignedPlayer && validatePlayerName(nameInput) === null) return
+      if (onGameplayStart && !(await onGameplayStart())) return
       const player = assignedPlayer ?? assignPlayerName(nameInput)
       if (!player) return
       setAssignedPlayer(player)
       game.advance(player)
+    } else if (!eventGame && phase === 'interrupted') {
+      if (onGameplayStart && !(await onGameplayStart())) return
+      game.advance()
     } else game.advance()
+    onFeedback()
+  }
+
+  async function retry() {
+    if (!eventGame && onGameplayStart && !(await onGameplayStart())) return
+    game.reset()
+    if (assignedPlayer) game.advance(assignedPlayer)
+    else game.advance()
     onFeedback()
   }
 
@@ -128,7 +142,7 @@ export default function ReactionTestPage({ onFeedback, onGameplayActiveChange, e
         <ReactionResults
           rounds={rounds}
           saved={state.saved}
-          onRetry={() => { game.reset(); advance() }}
+          onRetry={() => { void retry() }}
         />
       ) : (
         <>
@@ -140,7 +154,7 @@ export default function ReactionTestPage({ onFeedback, onGameplayActiveChange, e
           )}
           <ReactionField
             state={state}
-            onAdvance={advance}
+            onAdvance={() => { void advance() }}
             onRespond={respond}
             canStart={eventGame !== undefined || phase !== 'ready' || validatePlayerName(nameInput) !== null}
           />

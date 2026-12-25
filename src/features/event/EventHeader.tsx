@@ -2,6 +2,7 @@ import { LogOut, Maximize, Minimize } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Dialog } from '../../components/Dialog'
 import { modeIds } from '../../game/engine'
+import { APP_VERSION } from '../../app/buildInfo'
 import type { EventState } from './challenge'
 
 function Fullscreen() {
@@ -75,7 +76,7 @@ export function EventHeader({ state, onExit }: { state: EventState; onExit: () =
         <span className="brand">
           <img width="32" height="32" src={import.meta.env.BASE_URL + 'icons/bolt.svg'} alt="" />
           <span className="display">C9 <span className="text-accent">Rush</span></span>
-          <span className="release-version" aria-label="Version 3">V3</span>
+          <span className="release-version" aria-label={`Version ${APP_VERSION}`}>{APP_VERSION}</span>
         </span>
         {mode ? (
           <div className="event-progress" role="status">

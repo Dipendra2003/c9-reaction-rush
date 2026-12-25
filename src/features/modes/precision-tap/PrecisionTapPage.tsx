@@ -13,11 +13,12 @@ import './precision.css'
 
 interface PageProps {
   onFeedback: () => void
+  onGameplayStart?: () => Promise<boolean>
   onGameplayActiveChange?: (active: boolean) => void
   eventGame?: PrecisionChallenge
 }
 
-export default function PrecisionTapPage({ onFeedback, onGameplayActiveChange, eventGame }: PageProps) {
+export default function PrecisionTapPage({ onFeedback, onGameplayStart, onGameplayActiveChange, eventGame }: PageProps) {
   const [game] = useState(() => eventGame ?? new PrecisionChallenge())
   const state = useSyncExternalStore(game.subscribe, game.getSnapshot)
   const [showHelp, setShowHelp] = useState(false)
@@ -49,8 +50,10 @@ export default function PrecisionTapPage({ onFeedback, onGameplayActiveChange, e
     }
   }, [game, eventGame, onGameplayActiveChange])
 
-  function begin() {
+  async function begin() {
     if (document.hidden) return
+    if (!eventGame && !assignedPlayer && validatePlayerName(nameInput) === null) return
+    if (!eventGame && !active && onGameplayStart && !(await onGameplayStart())) return
     const player = eventGame ? undefined : assignedPlayer ?? assignPlayerName(nameInput) ?? undefined
     if (!eventGame && !player) return
     if (player) setAssignedPlayer(player)
@@ -76,7 +79,7 @@ export default function PrecisionTapPage({ onFeedback, onGameplayActiveChange, e
             </button>
           )}
           {active && (
-            <button onClick={begin}><RotateCcw size={16} aria-hidden="true" /> Retry</button>
+            <button onClick={() => { void begin() }}><RotateCcw size={16} aria-hidden="true" /> Retry</button>
           )}
         </div>
       )}
@@ -102,7 +105,7 @@ export default function PrecisionTapPage({ onFeedback, onGameplayActiveChange, e
       </div>
 
       {state.phase === 'results' ? (
-        <PrecisionResults outcomes={state.outcomes} saved={state.saved} stats={stats} onPlayAgain={begin} />
+        <PrecisionResults outcomes={state.outcomes} saved={state.saved} stats={stats} onPlayAgain={() => { void begin() }} />
       ) : active ? (
         <PrecisionField
           state={state}
@@ -133,7 +136,7 @@ export default function PrecisionTapPage({ onFeedback, onGameplayActiveChange, e
               className="action tap-action"
               autoFocus={interrupted}
               disabled={!eventGame && !assignedPlayer && validatePlayerName(nameInput) === null}
-              onClick={begin}
+              onClick={() => { void begin() }}
             >
               {interrupted ? <RotateCcw size={18} aria-hidden="true" /> : <Play size={18} fill="currentColor" aria-hidden="true" />}
               {interrupted ? 'Retry' : 'Start challenge'}
