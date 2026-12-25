@@ -32,10 +32,11 @@ Event booths need short, approachable activities that are easy to start, underst
 ## Highlights
 
 - Independent challenges or a guided three-game event run, with a clean player handoff.
-- Local individual and Event Challenge leaderboards, kept separate by mode.
+- Separate device-local leaderboards for the three games and Event Challenge; select a saved score to reopen that attempt's read-only results.
+- Optional nicknames across all modes; blank names receive sequential `Guest N` labels on this device.
 - Installable PWA with a build-generated service worker for prepared offline play.
 - Responsive controls, keyboard interaction, reduced-motion preference and optional sound.
-- No sign-in, remote score submission or backend; nicknames and scores remain on this device.
+- No sign-in, remote score submission or backend; names and scores remain on this device.
 
 ## Technology
 
@@ -103,6 +104,7 @@ The interface supports keyboard-operable game controls, visible focus, semantic 
 ## Known limitations
 
 - Scores, event nicknames and preferences are stored per browser and origin. They do not sync across devices; clearing site data removes them.
+- Historical result details are saved for attempts completed with this feature. Older leaderboard entries remain ranked, but show “Details unavailable for this run” because their original round/outcome data was not stored. Guest numbering persists when local storage is available; if storage is blocked it falls back to in-memory sequencing, and simultaneous tabs do not coordinate allocations.
 - The Event Challenge is advertised as **3–4 minutes**. Actual active play can reach 229.5 seconds before player-paced transitions; individual game rules are not shortened for the combined run.
 - Offline play requires a successful initial production visit to install and cache the service worker's asset set. Service workers require HTTPS on deployed hosts (localhost is suitable for development).
 - The configured E2E projects use Chromium for desktop, tablet and mobile profiles. Other browser engines and physical devices are not covered by that suite.

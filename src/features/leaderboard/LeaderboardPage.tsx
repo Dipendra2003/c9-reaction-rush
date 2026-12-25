@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Trophy } from 'lucide-react'
 import { modeIds, type RankingId } from '../../game/engine'
-import { eventRoute } from '../../app/navigation'
+import { eventRoute, historicalResultHref } from '../../app/navigation'
 import { modes } from '../modes/catalog'
 import { readLeaderboard } from './leaderboard'
 import { eventLeaderboard } from './eventLeaderboard'
@@ -48,15 +48,23 @@ export function LeaderboardPage({ initialMode }: { initialMode: RankingId }) {
           <table className="w-full text-sm tabular-nums">
             <caption className="sr-only">{nameOf(mode)} results</caption>
             <thead>
-              <tr><th>Rank</th>{isEvent && <th>Player</th>}<th>Date</th><th>Points</th></tr>
+              <tr><th>Rank</th><th>Player</th><th>Date</th><th>Points</th></tr>
             </thead>
             <tbody>
               {scores.map((score, index) => (
                 <tr key={score.id}>
                   <td>{index + 1}</td>
-                  {score.mode === 'event-challenge' && <td className="ranking-player"><bdi>{score.player}</bdi></td>}
+                  <td className="ranking-player"><bdi>{score.player ?? '—'}</bdi></td>
                   <td>{new Date(score.completedAt).toLocaleDateString()}</td>
-                  <td>{score.points.toLocaleString()}</td>
+                  <td>
+                    <a
+                      className="leaderboard-result-link"
+                      href={historicalResultHref(score.mode, score.id)}
+                      aria-label={`View ${score.points.toLocaleString()} point ${nameOf(score.mode)} result`}
+                    >
+                      {score.points.toLocaleString()}
+                    </a>
+                  </td>
                 </tr>
               ))}
             </tbody>

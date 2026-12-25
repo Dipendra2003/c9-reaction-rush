@@ -15,13 +15,13 @@ type Step =
 type Timed = Step & { level: number; until: number }
 export type LiveState = Readonly<Timed & { seconds: number }>
 
-type Ending =
+export type MemoryEnding =
   | { kind: 'wrong'; expected: Tile; selected: Tile; matched: number }
   | { kind: 'timeout'; matched: number }
   | { kind: 'complete'; last: Tile }
 
 export type MemoryResult = GameCompletion & Readonly<{
-  ending: Ending
+  ending: MemoryEnding
   cleared: number
   elapsedMs: number
 }>
@@ -51,6 +51,7 @@ export class MemoryChallenge {
   #state: MemoryState = { phase: 'ready' }
   #timer: number | undefined
   #listeners = new Set<() => void>()
+  #player: string | undefined
 
   constructor(random: () => number = Math.random, destination: ScoreDestination = 'individual') {
     this.#random = random
@@ -64,8 +65,9 @@ export class MemoryChallenge {
     return () => { this.#listeners.delete(notify) }
   }
 
-  start() {
+  start(player?: string) {
     if (this.#run || this.#state.phase === 'game-over' || document.hidden) return
+    if (player) this.#player = player
     const pattern = generatePattern(this.#random)
     const now = performance.now()
     this.#run = { session: new GameSession('memory-flash'), deadline: now + SESSION_MS, pattern }
@@ -200,14 +202,17 @@ export class MemoryChallenge {
     }
   }
 
-  #finish(cleared: number, ending: Ending, now: number) {
+  #finish(cleared: number, ending: MemoryEnding, now: number) {
     if (!this.#run) throw new Error('Missing active run')
     const { session, deadline } = this.#run
     const entry = session.finish(scoreMemory(cleared).total)
     this.#run = undefined
+    const elapsedMs = SESSION_MS - Math.max(0, deadline - now)
     const result = {
-      cleared, ending, elapsedMs: SESSION_MS - Math.max(0, deadline - now),
-      ...completeGame(entry, this.#destination),
+      cleared, ending, elapsedMs,
+      ...completeGame(entry, this.#destination, {
+        kind: 'memory-flash', cleared, ending, elapsedMs,
+      }, this.#player),
     }
     if (ending.kind === 'timeout') this.#publish({ phase: 'results', result })
     else this.#publish({ phase: 'game-over', result }, Math.min(deadline, now + RESULT_MS))

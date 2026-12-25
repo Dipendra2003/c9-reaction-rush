@@ -5,10 +5,11 @@ import { MAX_SCORE, summarize, type ReactionRound } from './scoring'
 interface ResultsProps {
   rounds: readonly ReactionRound[]
   saved: boolean
-  onRetry: () => void
+  onRetry?: () => void
+  readOnly?: boolean
 }
 
-export function ReactionResults({ rounds, saved, onRetry }: ResultsProps) {
+export function ReactionResults({ rounds, saved, onRetry, readOnly = false }: ResultsProps) {
   const stats = summarize(rounds)
   return (
     <div className="reaction-results">
@@ -58,7 +59,9 @@ export function ReactionResults({ rounds, saved, onRetry }: ResultsProps) {
         </section>
       </div>
       <div className="result-footer">
-        {saved ? (
+        {readOnly ? (
+          <p className="save-status">Historical result · Read-only</p>
+        ) : saved ? (
           <a className="save-status" href="#/leaderboard">
             <CheckCircle2 size={18} aria-hidden="true" /> Saved to local leaderboard
             <ArrowUpRight size={16} aria-hidden="true" />
@@ -69,12 +72,20 @@ export function ReactionResults({ rounds, saved, onRetry }: ResultsProps) {
           </p>
         )}
         <div className="result-actions">
-          <button className="reaction-action action" onClick={onRetry}>
-            <RotateCcw size={17} aria-hidden="true" /> Retry challenge
-          </button>
-          <a href="#/" className="reaction-action secondary">
-            <ArrowLeft size={17} aria-hidden="true" /> Back to arcade
-          </a>
+          {readOnly ? (
+            <a href="#/leaderboard" className="reaction-action secondary">
+              <ArrowLeft size={17} aria-hidden="true" /> Back to leaderboard
+            </a>
+          ) : (
+            <>
+              <button className="reaction-action action" onClick={onRetry}>
+                <RotateCcw size={17} aria-hidden="true" /> Retry challenge
+              </button>
+              <a href="#/" className="reaction-action secondary">
+                <ArrowLeft size={17} aria-hidden="true" /> Back to arcade
+              </a>
+            </>
+          )}
         </div>
       </div>
     </div>

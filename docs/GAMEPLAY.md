@@ -2,6 +2,8 @@
 
 This reference describes the rules implemented by the individual game controllers and the combined Event Challenge. The individual games keep their own scoring functions; Event Challenge combines their completed results without changing those rules.
 
+Before a standalone game starts, players may enter a nickname. Event Challenge asks for the same optional name during player setup. A nonblank nickname is saved with the score; leaving the field blank assigns the next device-local label (`Guest 1`, `Guest 2`, and so on). The counter is persisted when local storage is available and checks existing leaderboard labels before allocating. If storage is blocked, only an in-memory fallback is available; simultaneous tabs do not coordinate the counter atomically. No login or personal contact information is requested.
+
 ## Reaction Test
 
 ### How to play
@@ -87,7 +89,7 @@ total          = sum of level points for L = 1 through C
 
 ## Event Challenge
 
-The event sequence is Reaction Test → Precision Tap → Memory Flash. It asks for an optional nickname (up to 16 characters) or uses **Guest**; no account is required. Each existing production game controller runs with its normal rules, with a short briefing before each game. A finished event result reports all three game scores and statistics, the combined score, grade, performance label and elapsed time. Only the combined event entry is written to the separate device-local Event Challenge leaderboard.
+The event sequence is Reaction Test → Precision Tap → Memory Flash. It asks for the same optional nickname (up to 16 characters); a blank field receives the next numbered Guest label. No account is required. Each existing production game controller runs with its normal rules, with a short briefing before each game. A finished event result reports all three game scores and statistics, the combined score, grade, performance label and elapsed time. Only the combined event entry is written to the separate device-local Event Challenge leaderboard.
 
 The lobby estimates **3–4 minutes**. Timed play can take up to 52.5 seconds for Reaction Test, 27 seconds for Precision Tap including its countdown, and 150 seconds for Memory Flash, for a combined maximum of 229.5 seconds before player-paced transitions and confirmations. The estimate is not a hard cap; the individual game rules are not shortened for the event.
 
@@ -115,3 +117,5 @@ total       = sum(normalized for all 3 games)
 | Perfect run | 3,000 | 3,000 | 3,000 | 3,000 + 3,000 + 3,000 | 9,000 | S (Elite) |
 
 All leaderboard records are stored in the browser on this device; there are no global rankings or backend synchronization. Event Challenge uses a separate leaderboard from the individual games.
+
+Select a score in any leaderboard category to open that specific attempt's saved result details. New attempts retain the round or outcome data needed by the existing result screens, and the historical view is read-only. Older records remain in the rankings but show **Details unavailable for this run** when their details were never saved; the application does not reconstruct missing statistics. Historical details are available only in the same browser origin that stores the score.

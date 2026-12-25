@@ -2,14 +2,14 @@
 
 ## Application structure
 
-`index.html` loads `src/main.tsx`, which mounts the React application inside a shared error boundary. `src/app/App.tsx` selects pages from hash routes in `src/app/navigation.ts`; game pages and the Event Challenge are lazy-loaded. Shared layout and reusable controls live in `src/app/` and `src/components/`.
+`index.html` loads `src/main.tsx`, which mounts the React application inside a shared error boundary. `src/app/App.tsx` selects pages from hash routes in `src/app/navigation.ts`; the four playable pages are imported eagerly, while historical result pages are lazy-loaded. Shared layout and reusable controls live in `src/app/` and `src/components/`.
 
 | Area | Responsibility |
 | --- | --- |
 | `src/features/modes/` | Arcade selection and the Reaction Test, Precision Tap and Memory Flash modules |
 | `src/features/event/` | Combined event lifecycle, guest/nickname handling, scoring and event views |
 | `src/game/` | Mode identifiers, score validation/ranking and the shared attempt session |
-| `src/features/leaderboard/` | Separate local persistence and views for individual and event records |
+| `src/features/leaderboard/` | Separate local persistence, validated result snapshots and views for individual and event records |
 | `src/features/settings/`, `src/services/` | Sound/reduced-motion preferences, guarded browser storage and audio feedback |
 | `src/offline/`, `build/offline.ts` | Service-worker registration/runtime and build-time precache generation |
 
@@ -27,6 +27,12 @@ The three individual scoring modules remain independent: Reaction Test uses its 
 
 The shared leaderboard factory in `src/features/leaderboard/leaderboard.ts` validates records, rejects reused attempt IDs, sorts higher scores first and earlier completions first on ties, then writes through `src/services/storage.ts`. Individual records use `c9-reaction-rush:leaderboard:v1`; Event Challenge records (including their component attempt IDs) use `c9-reaction-rush:event-leaderboard:v1`. Settings use a separate versioned key. These rankings and preferences are browser-local, not global.
 
+New individual records can include the player's normalized nickname and a mode-specific result snapshot: Reaction Test rounds, Precision Tap target outcomes, or Memory Flash cleared levels, ending and elapsed time. Event records include the same three child snapshots plus the event elapsed time. `resultDetails.ts` validates snapshot shape and bounds and recomputes each individual score from the saved outcomes; Event validation also checks the combined score. These optional fields are additive: the existing keys and legacy score rows remain readable, and records without snapshots keep their scores and rank.
+
+Leaderboard point links navigate to `#/results/{mode}/{attemptId}`. The route parser supports direct navigation and reload; `HistoricalResultsPage` reads the matching record from the appropriate existing store and reuses the individual or Event result components in read-only mode. Missing or legacy detail data displays “Details unavailable for this run”; historical views do not recreate gameplay, submit scores, or write to storage.
+
+`PlayerNameField` is shared by standalone game setup and Event Challenge setup. Blank names are assigned sequential `Guest N` labels using the versioned `c9-reaction-rush:guest-sequence:v1` counter and the highest numbered Guest already present in either leaderboard. The counter persists across reloads when browser storage is available; blocked storage uses an in-memory fallback, and simultaneous tabs do not have an atomic allocation lock. Existing saved names are not changed.
+
 Storage reads catch unavailable storage and invalid JSON/schema; writes report failure rather than throwing. Invalid existing history is not overwritten. A failed save leaves the completed results available in the UI.
 
 ## PWA and offline behavior
@@ -42,7 +48,7 @@ On worker activation, the worker deletes only older cache names using its own `r
 ## Testing
 
 - `tests/unit/` covers scoring, rules, sessions, storage and offline-related units.
-- `tests/integration/` exercises React pages, navigation and game/event flows with Vitest, jsdom and Testing Library. Vitest includes only unit and integration test files and uses V8 coverage for `src/`.
+- `tests/integration/` exercises React pages, navigation, historical result routes, legacy records, player naming and game/event flows with Vitest, jsdom and Testing Library. Vitest includes only unit and integration test files and uses V8 coverage for `src/`.
 - `tests/e2e/` uses Playwright against the production preview. Its desktop, tablet and mobile projects use Chromium; the suite includes gameplay, navigation, persistence and prepared-cache offline paths. Failed runs retain traces for diagnosis.
 
 Run the commands documented in the root README. `npm run check` runs lint, Vitest coverage, the production build/type checks and the Playwright suite.

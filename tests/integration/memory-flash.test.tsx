@@ -15,9 +15,10 @@ const tap = (value: number, pointerType = 'touch') => fireEvent.pointerDown(tile
   isPrimary: true, button: 0, pointerType,
 })
 
-function openGame() {
+function openGame(name?: string) {
   const feedback = vi.fn()
   const view = render(<StrictMode><MemoryFlashPage onFeedback={feedback} /></StrictMode>)
+  if (name) fireEvent.change(screen.getByLabelText(/Nickname/), { target: { value: name } })
   fireEvent.click(button('Start challenge'))
   return { ...view, feedback }
 }
@@ -147,7 +148,7 @@ describe('Memory Flash interface', () => {
   })
 
   it('clears ten levels, displays 3,000 points and retries with no previous timer or pattern', { timeout: 15_000 }, () => {
-    openGame()
+    openGame('Memory Ace')
     advance(3000)
     const area = grid()
     for (let level = 1; level <= 10; level++) {
@@ -182,6 +183,9 @@ describe('Memory Flash interface', () => {
     expect(summary()).toHaveTextContent('Level 1, step 1. You chose 5. Expected 1.')
     const entries = readLeaderboard().value
     expect(entries).toMatchObject([{ points: 3000 }, { points: 0 }])
+    expect(entries.map((entry) => entry.player)).toEqual(['Memory Ace', 'Memory Ace'])
+    expect(entries[0]?.details).toMatchObject({ kind: 'memory-flash', cleared: 10, ending: { kind: 'complete' } })
+    expect(entries[1]?.details).toMatchObject({ kind: 'memory-flash', cleared: 0, ending: { kind: 'wrong' } })
     expect(entries[0]?.id).not.toBe(entries[1]?.id)
   })
 
@@ -196,7 +200,10 @@ describe('Memory Flash interface', () => {
     expect(heading('Time’s up')).toBeVisible()
     expect(summary()).toHaveTextContent('0 / 3,000')
     expect(summary()).toHaveTextContent('Correct taps1Time used2:30')
-    expect(readLeaderboard().value).toMatchObject([{ mode: 'memory-flash', points: 0 }])
+    expect(readLeaderboard().value).toMatchObject([{
+      mode: 'memory-flash', points: 0,
+      details: { kind: 'memory-flash', ending: { kind: 'timeout' }, elapsedMs: 150_000 },
+    }])
   })
 
   it.each([900, 3100, 5450])('interrupts at %i ms and restarts only by player choice', (time) => {

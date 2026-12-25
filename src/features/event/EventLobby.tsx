@@ -1,9 +1,10 @@
 import { ArrowLeft, ArrowRight, Check, Clock3, Play, Trophy, UserRound } from 'lucide-react'
 import { useState } from 'react'
+import { PlayerNameField } from '../../components/PlayerNameField'
 import { modeIds, type ModeId } from '../../game/engine'
 import { modes } from '../modes/catalog'
 import type { EventChallenge, EventState, ResetReason } from './challenge'
-import { GUEST, MAX_NICKNAME, playerName } from './player'
+import { playerName } from './player'
 import { EVENT_MAX } from './scoring'
 
 type Lobby = Extract<EventState, { phase: 'welcome' | 'setup' | 'intro' }>
@@ -64,18 +65,9 @@ function PlayerSetup({ event, onFeedback }: Omit<LobbyProps, 'state'>) {
     }}>
       <p className="eyebrow"><UserRound size={17} aria-hidden="true" /> Player setup</p>
       <h1 className="display" tabIndex={-1}>Who's <span>playing?</span></h1>
-      <label htmlFor="event-player">Nickname <span>(optional)</span></label>
-      <input
-        id="event-player" placeholder={GUEST} maxLength={MAX_NICKNAME} autoComplete="off"
-        autoCapitalize="off" spellCheck={false} value={input}
-        onChange={(e) => setInput(e.target.value)}
-        aria-invalid={!player} aria-describedby="event-privacy event-name-hint"
-      />
-      <p id="event-name-hint" role="status">
-        {!player && 'Start with a letter or number. Use letters, numbers, spaces, dots, dashes or underscores.'}
-      </p>
+      <PlayerNameField id="event-player" value={input} onChange={setInput} describedBy="event-privacy" />
       <p id="event-privacy">
-        Leave blank to play as Guest. Your name and score will appear on this device’s event leaderboard.
+        Your name and score will appear on this device’s event leaderboard.
       </p>
       <button className="event-action action" disabled={!player}>
         {input.trim() ? 'Continue' : 'Continue as Guest'} <ArrowRight size={19} aria-hidden="true" />

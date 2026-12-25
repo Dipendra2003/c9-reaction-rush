@@ -37,6 +37,8 @@ For the combined event phase, the scoped task was to coordinate the existing mod
 
 The product choice to advertise a **3–4 minute** challenge was checked against the implemented timers. The maximum timed play is 229.5 seconds before player-paced transitions, so the estimate is not a hard cap. That limitation was documented instead of shortening the existing games to meet an arbitrary target.
 
+The later leaderboard-history and player-identity work extended the existing score records rather than replacing their storage keys or ranking behavior. New attempts retain validated, mode-specific result snapshots associated with their existing attempt IDs; selecting a leaderboard score opens the reused result presentation in read-only mode. Legacy rows remain ranked but cannot show details that were never saved. A shared optional nickname field is used by standalone and event setup, with sequential device-local Guest labels for blank input. The implementation and tests preserve that distinction between future detail availability and unrecoverable legacy data.
+
 ### UI/UX and reliability
 
 The UI polish phase was constrained to verified presentation issues. One concrete improvement raised shared navigation and arcade controls to at least 44px and added a Playwright regression check for horizontal overflow and touch-target size at 320px. Gameplay, scoring, settings, and saved records were explicitly out of scope.

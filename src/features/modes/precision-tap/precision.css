@@ -97,6 +97,7 @@
   gap: clamp(12px, 1.7vh, 18px);
   color: #e0d9f4;
 }
+.tap-range.tap-intro { height: auto; min-height: clamp(340px, 49svh, 490px); }
 .tap-intro { padding: 20px; }
 .tap-intro img {
   width: 236px;
@@ -284,6 +285,7 @@
   .tap-hud dd span { font-size: 14px; }
   .tap-hud svg, .tap-stats svg { display: none; }
   .tap-range { height: clamp(320px, 46svh, 440px); border-radius: 16px; }
+  .tap-range.tap-intro { min-height: clamp(320px, 46svh, 440px); }
   .tap-intro { gap: 13px; padding: 20px 12px; }
   .tap-intro h2 { font-size: 42px; }
   .tap-intro img { height: 76px; }

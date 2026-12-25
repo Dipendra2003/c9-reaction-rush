@@ -3,6 +3,10 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Header } from './Header'
 import { eventRoute, memoryRoute, precisionRoute, reactionRoute, useRoute } from './navigation'
 import { ArcadePage } from '../features/modes/ArcadePage'
+import ReactionTestPage from '../features/modes/reaction-test/ReactionTestPage'
+import PrecisionTapPage from '../features/modes/precision-tap/PrecisionTapPage'
+import MemoryFlashPage from '../features/modes/memory-flash/MemoryFlashPage'
+import EventPage from '../features/event/EventPage'
 import { LeaderboardPage } from '../features/leaderboard/LeaderboardPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { readSettings, saveSettings, type Settings } from '../features/settings/settings'
@@ -10,10 +14,7 @@ import { playFeedback } from '../services/audio'
 import { activateWaitingUpdate, getOfflineLifecycleState, registerOffline, subscribeOfflineLifecycle } from '../offline/register'
 import { OfflineUpdateNotice, type OfflineUpdateNoticeStatus } from '../components/OfflineUpdateNotice'
 
-const ReactionTestPage = lazy(() => import('../features/modes/reaction-test/ReactionTestPage'))
-const PrecisionTapPage = lazy(() => import('../features/modes/precision-tap/PrecisionTapPage'))
-const MemoryFlashPage = lazy(() => import('../features/modes/memory-flash/MemoryFlashPage'))
-const EventPage = lazy(() => import('../features/event/EventPage'))
+const HistoricalResultsPage = lazy(() => import('../features/leaderboard/HistoricalResultsPage'))
 
 function reloadCurrentPage() {
   window.location.reload()
@@ -83,7 +84,7 @@ export function App({ reload = reloadCurrentPage }: { reload?: () => void } = {}
         )}
         {route !== eventRoute && (
           <Header
-            current={'icon' in route ? route.href : '#/'}
+            current={'icon' in route ? route.href : 'resultMode' in route ? '#/leaderboard' : '#/'}
             sound={settings.sound}
             onToggleSound={() => changeSettings({ ...settings, sound: !settings.sound })}
           />
@@ -96,26 +97,22 @@ export function App({ reload = reloadCurrentPage }: { reload?: () => void } = {}
           </p>
         )}
         <main id="main" tabIndex={-1}>
-          {route.href === '#/settings' ? (
+          {'resultMode' in route ? (
+            <Suspense fallback={<p role="status" className="shell py-16">Loading saved result…</p>}>
+              <HistoricalResultsPage mode={route.resultMode} attemptId={route.attemptId ?? ''} />
+            </Suspense>
+          ) : route.href === '#/settings' ? (
             <SettingsPage settings={settings} onChange={changeSettings} offlineReady={offlineReady} />
           ) : route.href === '#/leaderboard' ? (
             <LeaderboardPage key={route.initialMode} initialMode={route.initialMode} />
           ) : route === eventRoute ? (
-            <Suspense fallback={<p role="status" className="shell py-16">Loading Event Challenge…</p>}>
-              <EventPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
-            </Suspense>
+            <EventPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
           ) : route === reactionRoute ? (
-            <Suspense fallback={<p role="status" className="shell py-16">Loading Reaction Test…</p>}>
-              <ReactionTestPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
-            </Suspense>
+            <ReactionTestPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
           ) : route === precisionRoute ? (
-            <Suspense fallback={<p role="status" className="shell py-16">Loading Precision Tap…</p>}>
-              <PrecisionTapPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
-            </Suspense>
+            <PrecisionTapPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
           ) : route === memoryRoute ? (
-            <Suspense fallback={<p role="status" className="shell py-16">Loading Memory Flash…</p>}>
-              <MemoryFlashPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
-            </Suspense>
+            <MemoryFlashPage onFeedback={feedback} onGameplayActiveChange={setGameplayActive} />
           ) : (
             <ArcadePage onFeedback={feedback} />
           )}

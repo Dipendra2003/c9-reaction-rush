@@ -10,10 +10,25 @@ test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-03-10T10:00:00Z') })
 })
 
+test('keeps the ready action inside the panel at a short desktop height', async ({ page }) => {
+  await page.goto('/#/precision-tap')
+
+  const panel = page.locator('.tap-intro')
+  const start = button(page, 'Start challenge')
+  await expect(start).toBeVisible()
+  for (const viewport of [{ width: 1280, height: 590 }, { width: 320, height: 568 }]) {
+    await page.setViewportSize(viewport)
+    const [panelBounds, startBounds] = await Promise.all([panel.boundingBox(), start.boundingBox()])
+    if (!panelBounds || !startBounds) throw new Error('Missing ready panel or start action')
+    expect(startBounds.y + startBounds.height).toBeLessThanOrEqual(panelBounds.y + panelBounds.height)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+})
+
 async function begin(page: Page) {
   const start = button(page, 'Start challenge')
   await expect(start).toBeVisible()
-  // Let the lazy route and React Suspense finish before freezing the clock.
+  // Let the ready screen render before freezing the clock.
   await page.clock.pauseAt(new Date('2026-03-10T10:01:00Z'))
   await start.click()
   await expect(field(page)).toBeFocused()
@@ -158,12 +173,12 @@ test('loads the unvisited game offline, completes it and reads the saved score a
   await expect(result(page)).toContainText('41 / 3,000')
   await page.getByRole('link', { name: 'Saved to local leaderboard' }).click()
   await expect(button(page, 'Precision Tap')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('cell', { name: '41', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'View 41 point Precision Tap result' })).toBeVisible()
   await page.clock.resume()
   const response = await page.reload()
   expect(response?.fromServiceWorker()).toBe(true)
   await expect(button(page, 'Precision Tap')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('cell', { name: '41', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'View 41 point Precision Tap result' })).toBeVisible()
   await page.getByRole('link', { name: 'Leaderboard', exact: true }).click()
   await expect(button(page, 'Reaction Test')).toHaveAttribute('aria-pressed', 'true')
 })

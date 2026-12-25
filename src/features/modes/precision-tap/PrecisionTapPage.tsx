@@ -1,6 +1,8 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { ArrowLeft, CircleHelp, Clock3, EyeOff, Flame, Play, RotateCcw, Target, Zap } from 'lucide-react'
 import { Dialog } from '../../../components/Dialog'
+import { PlayerNameField } from '../../../components/PlayerNameField'
+import { assignPlayerName, playerName as validatePlayerName } from '../../event/player'
 import { PrecisionChallenge } from './challenge'
 import { precisionTap } from './index'
 import { PrecisionField } from './PrecisionField'
@@ -11,28 +13,30 @@ import './precision.css'
 
 interface PageProps {
   onFeedback: () => void
+  onGameplayActiveChange?: (active: boolean) => void
   eventGame?: PrecisionChallenge
 }
-  onGameplayActiveChange?: (active: boolean) => void
 
 export default function PrecisionTapPage({ onFeedback, onGameplayActiveChange, eventGame }: PageProps) {
   const [game] = useState(() => eventGame ?? new PrecisionChallenge())
   const state = useSyncExternalStore(game.subscribe, game.getSnapshot)
   const [showHelp, setShowHelp] = useState(false)
+  const [nameInput, setNameInput] = useState('')
+  const [assignedPlayer, setAssignedPlayer] = useState<string>()
   const active = state.phase === 'countdown' || state.phase === 'playing'
   const interrupted = state.phase === 'interrupted'
+  const gameplayActive = active
   const remaining = state.phase === 'playing' ? state.remainingMs : DURATION_MS
   const stats = scorePrecision('outcomes' in state ? state.outcomes : [])
 
   useLayoutEffect(() => {
-  const gameplayActive = active
-    if (eventGame) return // The event owns interruption and cleanup for the entire run.
-    const interrupt = () => game.interrupt()
-    function visibilityChanged() {
-  useLayoutEffect(() => {
     if (!eventGame) onGameplayActiveChange?.(gameplayActive)
   }, [eventGame, gameplayActive, onGameplayActiveChange])
 
+  useLayoutEffect(() => {
+    if (eventGame) return // The event owns interruption and cleanup for the entire run.
+    const interrupt = () => game.interrupt()
+    function visibilityChanged() {
       if (document.hidden) interrupt()
     }
     document.addEventListener('visibilitychange', visibilityChanged)
@@ -41,14 +45,17 @@ export default function PrecisionTapPage({ onFeedback, onGameplayActiveChange, e
       document.removeEventListener('visibilitychange', visibilityChanged)
       window.removeEventListener('pagehide', interrupt)
       game.reset()
+      onGameplayActiveChange?.(false)
     }
   }, [game, eventGame, onGameplayActiveChange])
 
   function begin() {
-      onGameplayActiveChange?.(false)
     if (document.hidden) return
+    const player = eventGame ? undefined : assignedPlayer ?? assignPlayerName(nameInput) ?? undefined
+    if (!eventGame && !player) return
+    if (player) setAssignedPlayer(player)
     if (active) game.retry()
-    else game.start()
+    else game.start(player)
     onFeedback()
   }
 
@@ -116,9 +123,18 @@ export default function PrecisionTapPage({ onFeedback, onGameplayActiveChange, e
                 <img src={precisionTap.artwork} alt="" />
                 <h2 className="display">Ready?</h2>
                 <p>Tap the circle or press its number <kbd>1–9</kbd>.<br />One shot each. Targets shrink and speed up.</p>
+                {!eventGame && !assignedPlayer && (
+                  <PlayerNameField id="precision-player" value={nameInput} onChange={setNameInput} />
+                )}
               </>
             )}
-            <button className="action tap-action" autoFocus={interrupted} onClick={begin}>
+            {assignedPlayer && interrupted && <p className="player-name-status">Playing as <bdi>{assignedPlayer}</bdi></p>}
+            <button
+              className="action tap-action"
+              autoFocus={interrupted}
+              disabled={!eventGame && !assignedPlayer && validatePlayerName(nameInput) === null}
+              onClick={begin}
+            >
               {interrupted ? <RotateCcw size={18} aria-hidden="true" /> : <Play size={18} fill="currentColor" aria-hidden="true" />}
               {interrupted ? 'Retry' : 'Start challenge'}
             </button>

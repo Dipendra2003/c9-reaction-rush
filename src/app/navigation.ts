@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Gamepad2, Settings, Trophy } from 'lucide-react'
+import { modeIds, type RankingId } from '../game/engine'
 
 const leaderboardRoute = {
   href: '#/leaderboard', label: 'Leaderboard', icon: Trophy, initialMode: 'reaction-test',
@@ -19,6 +20,26 @@ export const eventScoresHref = '#/leaderboard?mode=event-challenge'
 export const precisionScoresHref = '#/leaderboard?mode=precision-tap'
 export const memoryScoresHref = '#/leaderboard?mode=memory-flash'
 
+export function leaderboardHref(mode: RankingId) {
+  switch (mode) {
+    case 'event-challenge': return eventScoresHref
+    case 'precision-tap': return precisionScoresHref
+    case 'memory-flash': return memoryScoresHref
+    case 'reaction-test': return leaderboardRoute.href
+  }
+}
+
+export function historicalResultHref(mode: RankingId, attemptId: string) {
+  return `#/results/${encodeURIComponent(mode)}/${encodeURIComponent(attemptId)}`
+}
+
+type HistoricalResultRoute = Readonly<{
+  href: string
+  label: string
+  resultMode: RankingId
+  attemptId: string
+}>
+
 export const gameRoutes = {
   'reaction-test': reactionRoute,
   'precision-tap': precisionRoute,
@@ -26,6 +47,23 @@ export const gameRoutes = {
 } as const
 
 function currentRoute() {
+  const historical = window.location.hash.match(/^#\/results\/([^/]+)\/([^/]+)$/)
+  if (historical) {
+    try {
+      const mode = decodeURIComponent(historical[1]!)
+      const attemptId = decodeURIComponent(historical[2]!)
+      if ((mode === 'event-challenge' || modeIds.includes(mode as typeof modeIds[number])) && attemptId.trim()) {
+        return {
+          href: window.location.hash,
+          label: 'Previous result',
+          resultMode: mode as RankingId,
+          attemptId,
+        } satisfies HistoricalResultRoute
+      }
+    } catch {
+      // Malformed percent-encoding is treated as an unknown route.
+    }
+  }
   if (window.location.hash === eventRoute.href) return eventRoute
   if (window.location.hash === eventScoresHref) {
     return { ...leaderboardRoute, initialMode: 'event-challenge' } as const

@@ -39,7 +39,7 @@ async function enterReaction(page: Page, name = '') {
     await button(page, 'Continue as Guest').click()
   }
   await expect(page.getByText('Game 1 of 3')).toBeVisible()
-  await expect(page.getByText(name || 'Guest', { exact: true })).toBeVisible()
+  await expect(page.getByText(name || 'Guest 1', { exact: true })).toBeVisible()
   await expectNoHorizontalScroll(page)
   await button(page, 'Start Reaction Test').click()
   // Kiosk chrome hides standard navigation, settings and standalone retry controls.
@@ -165,14 +165,14 @@ test('completes all three games in order, verifies combined results, retries and
   await expect(page.getByText('Nova')).toHaveCount(0)
   await button(page, 'Continue as Guest').click()
   await expect(page.getByText('Game 1 of 3')).toBeVisible()
-  await expect(page.getByText('Guest', { exact: true })).toBeVisible()
+  await expect(page.getByText('Guest 1', { exact: true })).toBeVisible()
   await button(page, 'Start Reaction Test').click()
   await playReaction(page, isMobile, false)
   await playPrecision(page, isMobile, 0)
   await button(page, 'Start Memory Flash').click()
   await page.clock.runFor(150_000)
 
-  await expect(region(page, 'Combined results')).toContainText('Guest · Combined score')
+  await expect(region(page, 'Combined results')).toContainText('Guest 1 · Combined score')
   await expect(region(page, 'Combined results')).toContainText('0 / 9,000')
   await expect(region(page, 'Reaction Test')).toContainText('Average time—')
   await expect(region(page, 'Memory Flash')).toContainText('Time’s up')
@@ -249,5 +249,5 @@ test('loads Event Challenge offline, completes all three games and persists the 
   const reloaded = await page.reload()
   expect(reloaded?.fromServiceWorker()).toBe(true)
   await expect(button(page, 'Event Challenge')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('cell', { name: '1,932', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'View 1,932 point Event Challenge result' })).toBeVisible()
 })

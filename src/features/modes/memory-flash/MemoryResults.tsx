@@ -8,10 +8,11 @@ import { levelPoints, MAX_SCORE, scoreMemory } from './scoring'
 
 interface ResultsProps {
   result: MemoryResult
-  onRetry: () => void
+  onRetry?: () => void
+  readOnly?: boolean
 }
 
-export function MemoryResults({ result, onRetry }: ResultsProps) {
+export function MemoryResults({ result, onRetry, readOnly = false }: ResultsProps) {
   const summary = useRef<HTMLElement>(null)
   const { cleared, ending, elapsedMs, saved } = result
   const { title, detail } = outcome(result)
@@ -65,7 +66,9 @@ export function MemoryResults({ result, onRetry }: ResultsProps) {
         })}
       </ol>
       <div className="flash-footer">
-        {saved ? (
+        {readOnly ? (
+          <p>Historical result · Read-only</p>
+        ) : saved ? (
           <a href={memoryScoresHref}>
             <CheckCircle2 aria-hidden="true" size={18} /> Saved to local leaderboard
             <ArrowUpRight aria-hidden="true" size={16} />
@@ -73,12 +76,16 @@ export function MemoryResults({ result, onRetry }: ResultsProps) {
         ) : (
           <p role="alert"><TriangleAlert aria-hidden="true" size={18} /> Score could not be saved on this device.</p>
         )}
-        <div>
-          <button className="flash-action action" onClick={onRetry}>
-            <RotateCcw aria-hidden="true" size={17} /> Retry challenge
-          </button>
-          <a href="#/" className="flash-action"><ArrowLeft aria-hidden="true" size={17} /> Return to arcade</a>
-        </div>
+        {readOnly ? (
+          <a href={memoryScoresHref} className="flash-action"><ArrowLeft aria-hidden="true" size={17} /> Back to leaderboard</a>
+        ) : (
+          <div>
+            <button className="flash-action action" onClick={onRetry}>
+              <RotateCcw aria-hidden="true" size={17} /> Retry challenge
+            </button>
+            <a href="#/" className="flash-action"><ArrowLeft aria-hidden="true" size={17} /> Return to arcade</a>
+          </div>
+        )}
       </div>
     </>
   )

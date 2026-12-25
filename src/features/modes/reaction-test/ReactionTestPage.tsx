@@ -1,6 +1,8 @@
 import { useCallback, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { ArrowLeft, CircleHelp, Clock3, RotateCcw, TriangleAlert } from 'lucide-react'
 import { Dialog } from '../../../components/Dialog'
+import { PlayerNameField } from '../../../components/PlayerNameField'
+import { assignPlayerName, playerName as validatePlayerName } from '../../event/player'
 import { ReactionChallenge, type ReactionState } from './challenge'
 import { milliseconds, outcomeLabel, roundChange } from './presentation'
 import { ReactionField } from './ReactionField'
@@ -26,26 +28,28 @@ function announcement(state: ReactionState) {
 
 interface PageProps {
   onFeedback: () => void
+  onGameplayActiveChange?: (active: boolean) => void
   eventGame?: ReactionChallenge
 }
-  onGameplayActiveChange?: (active: boolean) => void
 
 export default function ReactionTestPage({ onFeedback, onGameplayActiveChange, eventGame }: PageProps) {
   const [game] = useState(() => eventGame ?? new ReactionChallenge())
   const state = useSyncExternalStore(game.subscribe, game.getSnapshot)
   const [showHelp, setShowHelp] = useState(false)
+  const [nameInput, setNameInput] = useState('')
+  const [assignedPlayer, setAssignedPlayer] = useState<string>()
   const { rounds, phase } = state
+  const gameplayActive = phase !== 'ready' && phase !== 'finished' && phase !== 'interrupted'
   const current = phase === 'result' || phase === 'finished' ? rounds.length : rounds.length + 1
 
-  useLayoutEffect(() => {
-    if (eventGame) return // The event owns interruption and cleanup for the entire run.
-  const gameplayActive = phase !== 'ready' && phase !== 'finished' && phase !== 'interrupted'
-    const interrupt = () => game.interrupt()
-    function onVisibilityChange() {
   useLayoutEffect(() => {
     if (!eventGame) onGameplayActiveChange?.(gameplayActive)
   }, [eventGame, gameplayActive, onGameplayActiveChange])
 
+  useLayoutEffect(() => {
+    if (eventGame) return // The event owns interruption and cleanup for the entire run.
+    const interrupt = () => game.interrupt()
+    function onVisibilityChange() {
       if (document.hidden) interrupt()
     }
 
@@ -55,18 +59,23 @@ export default function ReactionTestPage({ onFeedback, onGameplayActiveChange, e
       document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('pagehide', interrupt)
       game.reset()
+      onGameplayActiveChange?.(false)
     }
   }, [game, eventGame, onGameplayActiveChange])
 
   const respond = useCallback(() => {
-      onGameplayActiveChange?.(false)
     if (document.hidden) game.interrupt()
     else if (game.respond()) onFeedback()
   }, [game, onFeedback])
 
   function advance() {
     if (document.hidden) return
-    game.advance()
+    if (!eventGame && phase === 'ready') {
+      const player = assignedPlayer ?? assignPlayerName(nameInput)
+      if (!player) return
+      setAssignedPlayer(player)
+      game.advance(player)
+    } else game.advance()
     onFeedback()
   }
 
@@ -123,7 +132,18 @@ export default function ReactionTestPage({ onFeedback, onGameplayActiveChange, e
         />
       ) : (
         <>
-          <ReactionField state={state} onAdvance={advance} onRespond={respond} />
+          {!eventGame && phase === 'ready' && !assignedPlayer && (
+            <PlayerNameField id="reaction-player" value={nameInput} onChange={setNameInput} />
+          )}
+          {!eventGame && assignedPlayer && (phase === 'ready' || phase === 'interrupted') && (
+            <p className="player-name-status">Playing as <bdi>{assignedPlayer}</bdi></p>
+          )}
+          <ReactionField
+            state={state}
+            onAdvance={advance}
+            onRespond={respond}
+            canStart={eventGame !== undefined || phase !== 'ready' || validatePlayerName(nameInput) !== null}
+          />
           <div className="reaction-notes">
             <span><Clock3 size={16} aria-hidden="true" /> {TIMEOUT_MS / 1_000}s to respond</span>
             <span><TriangleAlert size={16} aria-hidden="true" /> False start −{FALSE_START_PENALTY} pts</span>

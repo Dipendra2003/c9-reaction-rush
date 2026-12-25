@@ -1,7 +1,8 @@
-import { compareScores, isScoreEntry, type ScoreEntry, type ScoreRecord } from '../../game/scoring'
+import { compareScores, type ScoreEntry, type ScoreRecord } from '../../game/scoring'
 import { readLocal, writeLocal, type LocalRead } from '../../services/storage'
+import { isHistoricalScoreEntry, type HistoricalScoreEntry, type ResultDetails } from './resultDetails'
 
-export type { ScoreEntry }
+export type { HistoricalScoreEntry, ScoreEntry }
 
 export function createLeaderboard<T extends ScoreRecord>(
   key: string,
@@ -30,13 +31,23 @@ export function createLeaderboard<T extends ScoreRecord>(
 }
 
 export const { read: readLeaderboard, record: recordScore } = createLeaderboard(
-  'c9-reaction-rush:leaderboard:v1', isScoreEntry,
+  'c9-reaction-rush:leaderboard:v1', isHistoricalScoreEntry,
 )
 
 export type ScoreDestination = 'individual' | 'event'
-export type GameCompletion = Readonly<{ entry: ScoreEntry; saved: boolean }>
+export type GameCompletion = Readonly<{ entry: HistoricalScoreEntry; saved: boolean }>
 
 // The event coordinator collects finished entries in memory and saves one combined run.
-export function completeGame(entry: ScoreEntry, destination: ScoreDestination): GameCompletion {
-  return { entry, saved: destination === 'individual' && recordScore(entry) }
+export function completeGame(
+  entry: ScoreEntry,
+  destination: ScoreDestination,
+  details?: ResultDetails,
+  player?: string,
+): GameCompletion {
+  const completedEntry = {
+    ...entry,
+    ...(details ? { details } : {}),
+    ...(destination === 'individual' && player ? { player } : {}),
+  }
+  return { entry: completedEntry, saved: destination === 'individual' && recordScore(completedEntry) }
 }

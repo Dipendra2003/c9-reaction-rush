@@ -179,5 +179,5 @@ test('loads the unvisited game offline, times out and keeps the score after relo
   expect(response?.fromServiceWorker()).toBe(true)
   const history = page.getByRole('table', { name: 'Memory Flash results' })
   await expect(history.getByRole('row')).toHaveCount(2)
-  await expect(history.getByRole('cell', { name: '120', exact: true })).toBeVisible()
+  await expect(history.getByRole('link', { name: 'View 120 point Memory Flash result' })).toBeVisible()
 })

@@ -1,6 +1,8 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { ArrowLeft, CircleHelp, Clock3, EyeOff, Play, RotateCcw } from 'lucide-react'
 import { Dialog } from '../../../components/Dialog'
+import { PlayerNameField } from '../../../components/PlayerNameField'
+import { assignPlayerName, playerName as validatePlayerName } from '../../event/player'
 import { clearedLevels, MemoryChallenge } from './challenge'
 import { memoryFlash } from './index'
 import { MemoryBoard } from './MemoryBoard'
@@ -12,28 +14,30 @@ import './memory.css'
 
 interface PageProps {
   onFeedback: () => void
+  onGameplayActiveChange?: (active: boolean) => void
   eventGame?: MemoryChallenge
 }
-  onGameplayActiveChange?: (active: boolean) => void
 
 export default function MemoryFlashPage({ onFeedback, onGameplayActiveChange, eventGame }: PageProps) {
   const [game] = useState(() => eventGame ?? new MemoryChallenge())
   const state = useSyncExternalStore(game.subscribe, game.getSnapshot)
   const [showHelp, setShowHelp] = useState(false)
+  const [nameInput, setNameInput] = useState('')
+  const [assignedPlayer, setAssignedPlayer] = useState<string>()
   const interrupted = state.phase === 'interrupted'
+  const gameplayActive = state.phase !== 'ready' && state.phase !== 'interrupted' && state.phase !== 'results'
   const seconds = 'seconds' in state ? state.seconds : 'result' in state
     ? Math.ceil((SESSION_MS - state.result.elapsedMs) / 1000) : SESSION_MS / 1000
   const cleared = 'seconds' in state ? clearedLevels(state) : 'result' in state ? state.result.cleared : 0
 
-  const gameplayActive = state.phase !== 'ready' && state.phase !== 'interrupted' && state.phase !== 'results'
-  useLayoutEffect(() => {
-    if (eventGame) return // The event owns interruption and cleanup for the entire run.
-    const interrupt = () => game.interrupt()
-    function visibilityChanged() {
   useLayoutEffect(() => {
     if (!eventGame) onGameplayActiveChange?.(gameplayActive)
   }, [eventGame, gameplayActive, onGameplayActiveChange])
 
+  useLayoutEffect(() => {
+    if (eventGame) return // The event owns interruption and cleanup for the entire run.
+    const interrupt = () => game.interrupt()
+    function visibilityChanged() {
       if (document.hidden) interrupt()
     }
     document.addEventListener('visibilitychange', visibilityChanged)
@@ -42,14 +46,17 @@ export default function MemoryFlashPage({ onFeedback, onGameplayActiveChange, ev
       document.removeEventListener('visibilitychange', visibilityChanged)
       window.removeEventListener('pagehide', interrupt)
       game.reset()
+      onGameplayActiveChange?.(false)
     }
   }, [game, eventGame, onGameplayActiveChange])
 
   function begin() {
-      onGameplayActiveChange?.(false)
     if (document.hidden) return
+    const player = eventGame ? undefined : assignedPlayer ?? assignPlayerName(nameInput) ?? undefined
+    if (!eventGame && !player) return
+    if (player) setAssignedPlayer(player)
     if ('seconds' in state) game.retry()
-    else game.start()
+    else game.start(player)
     onFeedback()
   }
 
@@ -110,9 +117,18 @@ export default function MemoryFlashPage({ onFeedback, onGameplayActiveChange, ev
                 <h2 className="display">Watch. <span>Repeat.</span></h2>
                 <p>Watch the tiles light up. When you see <strong>Your turn</strong>, tap them in order or press <kbd>1–9</kbd>.</p>
                 <p>Each level adds one tile. A wrong tile ends the run.</p>
+                {!eventGame && !assignedPlayer && (
+                  <PlayerNameField id="memory-player" value={nameInput} onChange={setNameInput} />
+                )}
               </>
             )}
-            <button className="flash-action action" autoFocus={interrupted} onClick={begin}>
+            {assignedPlayer && interrupted && <p className="player-name-status">Playing as <bdi>{assignedPlayer}</bdi></p>}
+            <button
+              className="flash-action action"
+              autoFocus={interrupted}
+              disabled={!eventGame && !assignedPlayer && validatePlayerName(nameInput) === null}
+              onClick={begin}
+            >
               {interrupted ? <RotateCcw aria-hidden="true" size={18} /> : <Play size={18} fill="currentColor" aria-hidden="true" />}
               {interrupted ? 'Retry' : 'Start challenge'}
             </button>

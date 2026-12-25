@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readLeaderboard } from '../../src/features/leaderboard/leaderboard'
 import PrecisionTapPage from '../../src/features/modes/precision-tap/PrecisionTapPage'
+import { scorePrecision } from '../../src/features/modes/precision-tap/scoring'
 
 const button = (name: string) => screen.getByRole('button', { name })
 const area = () => screen.getByRole('group', { name: 'Precision play area' })
@@ -14,9 +15,10 @@ const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
 const contact = (element: HTMLElement, pointerType = 'mouse') =>
   fireEvent.pointerDown(element, { button: 0, isPrimary: true, pointerType })
 
-function openGame() {
+function openGame(name?: string) {
   const feedback = vi.fn()
   const view = render(<StrictMode><PrecisionTapPage onFeedback={feedback} /></StrictMode>)
+  if (name) fireEvent.change(screen.getByLabelText(/Nickname/), { target: { value: name } })
   fireEvent.click(button('Start challenge'))
   return { ...view, feedback }
 }
@@ -73,7 +75,7 @@ describe('Precision Tap interface', () => {
   })
 
   it('plays a mixed run, advances stages, times out, saves once and starts a clean second session', () => {
-    openGame()
+    openGame('Tapper')
     advance(3000)
     contact(target())
     advance(1000)
@@ -109,7 +111,14 @@ describe('Precision Tap interface', () => {
     expect(button('Play again')).toHaveFocus()
     expect(screen.getByRole('link', { name: 'Return to arcade' })).toHaveAttribute('href', '#/')
     advance(30_000)
-    expect(readLeaderboard().value).toMatchObject([{ mode: 'precision-tap', points: 132 }])
+    const first = readLeaderboard().value
+    expect(first).toMatchObject([{ mode: 'precision-tap', points: 132, player: 'Tapper', details: { kind: 'precision-tap' } }])
+    const firstDetails = first[0]?.details
+    expect(firstDetails?.kind).toBe('precision-tap')
+    if (firstDetails?.kind === 'precision-tap') {
+      expect(firstDetails.outcomes).toHaveLength(30)
+      expect(scorePrecision(firstDetails.outcomes).total).toBe(132)
+    }
     fireEvent.click(button('Play again'))
     expect(area()).toHaveFocus()
     expect(values(stats())).toEqual(['0', '0', '—', '0'])
@@ -118,6 +127,8 @@ describe('Precision Tap interface', () => {
     expect(values(results())).toEqual(['0', '30', '0%', '0'])
     const entries = readLeaderboard().value
     expect(entries).toMatchObject([{ points: 132 }, { points: 0 }])
+    expect(entries.map((entry) => entry.player)).toEqual(['Tapper', 'Tapper'])
+    expect(entries[1]?.details).toMatchObject({ kind: 'precision-tap', outcomes: Array(30).fill('expired') })
     expect(entries[0]?.id).not.toEqual(entries[1]?.id)
   })
 

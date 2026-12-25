@@ -86,7 +86,7 @@ describe('Event Challenge lifecycle', () => {
     expect(event.getSnapshot()).toEqual({ phase: 'welcome', reason: 'cancelled' })
     event.setup()
     expect(event.prepare('')).toBe(true)
-    expect(event.getSnapshot()).toEqual({ phase: 'intro', player: 'Guest', mode: 'reaction-test', completed: [] })
+    expect(event.getSnapshot()).toEqual({ phase: 'intro', player: 'Guest 1', mode: 'reaction-test', completed: [] })
     event.reset()
   })
 
@@ -131,7 +131,7 @@ describe('Event Challenge lifecycle', () => {
     event.setup()
     expect(event.getSnapshot()).toEqual({ phase: 'setup' })
     expect(event.prepare('')).toBe(true)
-    expect(event.getSnapshot()).toEqual({ phase: 'intro', mode: 'reaction-test', player: 'Guest', completed: [] })
+    expect(event.getSnapshot()).toEqual({ phase: 'intro', mode: 'reaction-test', player: 'Guest 1', completed: [] })
     advance(300_000)
     expect(eventLeaderboard.read().value).toEqual(saved)
     expect(readLeaderboard().value).toEqual([])

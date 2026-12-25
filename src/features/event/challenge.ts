@@ -7,7 +7,7 @@ import { PrecisionChallenge } from '../modes/precision-tap/challenge'
 import { scorePrecision } from '../modes/precision-tap/scoring'
 import { ReactionChallenge } from '../modes/reaction-test/challenge'
 import { summarize } from '../modes/reaction-test/scoring'
-import { playerName } from './player'
+import { assignPlayerName } from './player'
 import { scoreEvent } from './scoring'
 
 type Reaction = { entry: ScoreEntry; stats: ReturnType<typeof summarize> }
@@ -68,7 +68,7 @@ export class EventChallenge {
 
   prepare(nickname: string): boolean {
     if (this.#state.phase !== 'setup') return false
-    const player = playerName(nickname)
+    const player = assignPlayerName(nickname)
     if (!player) return false
     this.#run = { session: new GameSession('event-challenge'), player }
     this.#publish({ phase: 'intro', mode: 'reaction-test', player, completed: [] })
@@ -181,7 +181,7 @@ export class EventChallenge {
     const elapsedMs = performance.now() - startedAt
     const games = [reaction.entry, precision.entry, memory.entry]
     const score = scoreEvent(games)
-    const entry = { ...session.finish(score.total), player, games }
+    const entry = { ...session.finish(score.total), player, games, details: { kind: 'event-challenge' as const, elapsedMs } }
     this.#run = undefined
     return {
       entry, score, elapsedMs, memory, reaction: reaction.stats, precision: precision.stats,

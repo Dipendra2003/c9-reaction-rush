@@ -9,6 +9,7 @@ interface FieldProps {
   state: Exclude<ReactionState, { phase: 'finished' }>
   onAdvance: () => void
   onRespond: () => void
+  canStart?: boolean
 }
 
 type Active = Extract<ReactionState, { phase: 'countdown' | 'waiting' | 'go' }>
@@ -72,7 +73,7 @@ function Signal({ state, onRespond }: { state: Active; onRespond: () => void }) 
   )
 }
 
-export function ReactionField({ state, onAdvance, onRespond }: FieldProps) {
+export function ReactionField({ state, onAdvance, onRespond, canStart = true }: FieldProps) {
   if (state.phase === 'countdown' || state.phase === 'waiting' || state.phase === 'go') {
     return <Signal state={state} onRespond={onRespond} />
   }
@@ -115,7 +116,7 @@ export function ReactionField({ state, onAdvance, onRespond }: FieldProps) {
             <img className="ready-bolt" src={reactionTest.artwork} alt="" />
             <h2 className="display field-heading">Ready?</h2>
             <p className="field-instruction">Wait for green, then click, tap or press <kbd>Space</kbd>.</p>
-            <button className="reaction-action action" autoFocus onClick={onAdvance}>
+            <button className="reaction-action action" autoFocus disabled={!canStart} onClick={onAdvance}>
               <Play aria-hidden="true" fill="currentColor" size={18} /> Start challenge
             </button>
           </>

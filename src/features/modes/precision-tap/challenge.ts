@@ -30,6 +30,7 @@ export class PrecisionChallenge {
   #state: PrecisionState = { phase: 'ready' }
   #timer: number | undefined
   #listeners = new Set<() => void>()
+  #player: string | undefined
 
   constructor(destination: ScoreDestination = 'individual') {
     this.#destination = destination
@@ -42,8 +43,9 @@ export class PrecisionChallenge {
     return () => { this.#listeners.delete(notify) }
   }
 
-  start() {
+  start(player?: string) {
     if (document.hidden || this.#state.phase === 'countdown' || this.#state.phase === 'playing') return
+    if (player) this.#player = player
     this.#session = new GameSession('precision-tap')
     this.#enter({ phase: 'countdown', count: 3, endsAt: performance.now() + 3_000 })
   }
@@ -137,7 +139,10 @@ export class PrecisionChallenge {
         if (!this.#session) throw new Error('Missing active attempt')
         const entry = this.#session.finish(scorePrecision(outcomes).total)
         this.#session = undefined
-        this.#enter({ phase: 'results', outcomes, ...completeGame(entry, this.#destination) })
+        this.#enter({
+          phase: 'results', outcomes,
+          ...completeGame(entry, this.#destination, { kind: 'precision-tap', outcomes }, this.#player),
+        })
         return
       }
       target = spawnTarget(target.index + 1, target)

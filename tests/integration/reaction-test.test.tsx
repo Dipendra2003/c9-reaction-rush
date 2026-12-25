@@ -13,9 +13,10 @@ const press = (pointerType = 'mouse') => fireEvent.pointerDown(area(), {
   button: 0, isPrimary: true, pointerType,
 })
 
-function renderGame() {
+function renderGame(name?: string) {
   const feedback = vi.fn()
   const view = render(<StrictMode><ReactionTestPage onFeedback={feedback} /></StrictMode>)
+  if (name) fireEvent.change(screen.getByLabelText(/Nickname/), { target: { value: name } })
   return { ...view, feedback }
 }
 
@@ -66,7 +67,7 @@ describe('Reaction Test interface', () => {
   })
 
   it('plays five mixed rounds, submits once, then starts a clean retry with a new ID', () => {
-    renderGame()
+    renderGame('Reaction Hero')
     start()
     advance(6450)
     press()
@@ -105,7 +106,14 @@ describe('Reaction Test interface', () => {
     fireEvent.keyDown(window, { key: ' ' })
     advance(10000)
     const first = readLeaderboard().value
-    expect(first).toMatchObject([{ mode: 'reaction-test', points: 1436 }])
+    expect(first).toMatchObject([{ mode: 'reaction-test', points: 1436, player: 'Reaction Hero' }])
+    const firstDetails = first[0]?.details
+    expect(firstDetails?.kind).toBe('reaction-test')
+    if (firstDetails?.kind === 'reaction-test') {
+      expect(firstDetails.rounds).toHaveLength(5)
+      expect(firstDetails.rounds.slice(0, 3).map(({ kind }) => kind))
+        .toEqual(['valid', 'false-start', 'missed'])
+    }
 
     fireEvent.click(button('Retry challenge'))
     expect(area()).toHaveTextContent('Countdown3')
@@ -118,6 +126,8 @@ describe('Reaction Test interface', () => {
     expect(screen.getByText('No valid reactions to average.')).toBeVisible()
     const entries = readLeaderboard().value
     expect(entries).toMatchObject([{ points: 1436 }, { points: 0 }])
+    expect(entries.map((entry) => entry.player)).toEqual(['Reaction Hero', 'Reaction Hero'])
+    expect(entries[1]?.details).toMatchObject({ kind: 'reaction-test', rounds: Array(5).fill({ kind: 'missed' }) })
     expect(entries[1]?.id).not.toBe(first[0]?.id)
   })
 

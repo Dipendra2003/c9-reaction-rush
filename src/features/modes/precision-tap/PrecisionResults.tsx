@@ -8,10 +8,11 @@ interface ResultsProps {
   outcomes: readonly TapOutcome[]
   saved: boolean
   stats: ReturnType<typeof scorePrecision>
-  onPlayAgain: () => void
+  onPlayAgain?: () => void
+  readOnly?: boolean
 }
 
-export function PrecisionResults({ outcomes, saved, stats, onPlayAgain }: ResultsProps) {
+export function PrecisionResults({ outcomes, saved, stats, onPlayAgain, readOnly = false }: ResultsProps) {
   return (
     <>
       <div className="tap-results">
@@ -51,7 +52,9 @@ export function PrecisionResults({ outcomes, saved, stats, onPlayAgain }: Result
         </section>
       </div>
       <div className="tap-footer">
-        {saved ? (
+        {readOnly ? (
+          <p>Historical result · Read-only</p>
+        ) : saved ? (
           <a href={precisionScoresHref}>
             <CheckCircle2 size={18} aria-hidden="true" /> Saved to local leaderboard
             <ArrowUpRight size={16} aria-hidden="true" />
@@ -59,12 +62,16 @@ export function PrecisionResults({ outcomes, saved, stats, onPlayAgain }: Result
         ) : (
           <p role="alert"><TriangleAlert size={18} aria-hidden="true" /> Score could not be saved on this device.</p>
         )}
-        <div>
-          <button className="action tap-action" autoFocus onClick={onPlayAgain}>
-            <RotateCcw size={17} aria-hidden="true" /> Play again
-          </button>
-          <a href="#/" className="tap-action"><ArrowLeft size={17} aria-hidden="true" /> Return to arcade</a>
-        </div>
+        {readOnly ? (
+          <a href={precisionScoresHref} className="tap-action"><ArrowLeft size={17} aria-hidden="true" /> Back to leaderboard</a>
+        ) : (
+          <div>
+            <button className="action tap-action" autoFocus onClick={onPlayAgain}>
+              <RotateCcw size={17} aria-hidden="true" /> Play again
+            </button>
+            <a href="#/" className="tap-action"><ArrowLeft size={17} aria-hidden="true" /> Return to arcade</a>
+          </div>
+        )}
       </div>
     </>
   )

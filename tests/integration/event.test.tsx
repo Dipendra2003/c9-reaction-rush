@@ -39,7 +39,7 @@ function startReaction(name = '') {
   if (name) input(name)
   click(name ? 'Continue' : 'Continue as Guest')
   expect(screen.getByText('Game 1 of 3')).toBeVisible()
-  expect(screen.getByText(name || 'Guest')).toBeVisible()
+  expect(screen.getByText(name || 'Guest 1')).toBeVisible()
   click('Start Reaction Test')
   expect(screen.queryByRole('link', { name: 'Arcade' })).toBeNull()
   expect(screen.queryByRole('button', { name: /Restart/ })).toBeNull()
@@ -119,14 +119,18 @@ describe('combined event interface', () => {
     expect(screen.getByRole('link', { name: /Saved to local event/ })).toHaveAttribute('href', '#/leaderboard?mode=event-challenge')
     expect(screen.getByRole('link', { name: 'Return to Arcade' })).toHaveAttribute('href', '#/')
     expect(feedback).toHaveBeenCalled()
-    expect(eventLeaderboard.read().value).toMatchObject([{
-      player: 'Nova', points: 1932,
-      games: [
-        { mode: 'reaction-test', points: 1520 },
-        { mode: 'precision-tap', points: 292 },
-        { mode: 'memory-flash', points: 120 },
-      ],
-    }])
+    const savedEvent = eventLeaderboard.read().value[0]
+    expect(savedEvent).toMatchObject({ player: 'Nova', points: 1932 })
+    expect(savedEvent?.details?.kind).toBe('event-challenge')
+    expect(savedEvent?.details?.elapsedMs).toBeGreaterThan(0)
+    expect(savedEvent?.details?.elapsedMs).toBeLessThan(150_000)
+    expect(savedEvent?.games).toHaveLength(3)
+    const [savedReaction, savedPrecision, savedMemory] = savedEvent?.games ?? []
+    expect(savedReaction?.details?.kind).toBe('reaction-test')
+    expect(savedPrecision?.details?.kind).toBe('precision-tap')
+    expect(savedMemory?.details).toMatchObject({
+      kind: 'memory-flash', cleared: 1, ending: { kind: 'wrong' },
+    })
 
     click('Play Again')
     expect(field()).toHaveValue('')
@@ -137,15 +141,15 @@ describe('combined event interface', () => {
     playPrecision(0)
     click('Start Memory Flash')
     advance(150_000)
-    expect(region('Combined results')).toHaveTextContent('Guest · Combined score0 / 9,000')
+    expect(region('Combined results')).toHaveTextContent('Guest 1 · Combined score0 / 9,000')
     expect(region('Reaction Test')).toHaveTextContent('Average time—Best time—')
     expect(region('Memory Flash')).toHaveTextContent('Time’s up')
     const saved = eventLeaderboard.read().value
-    expect(saved).toMatchObject([{ player: 'Nova', points: 1932 }, { player: 'Guest', points: 0 }])
+    expect(saved).toMatchObject([{ player: 'Nova', points: 1932 }, { player: 'Guest 1', points: 0 }])
     expect(saved[0]?.id).not.toBe(saved[1]?.id)
     advance(90_000)
     expect(screen.getByText(/previous session closed/i)).toBeVisible()
-    expect(screen.queryByText('Guest')).toBeNull()
+    expect(screen.queryByText('Guest 1')).toBeNull()
     unmount()
 
     render(<LeaderboardPage initialMode="event-challenge" />)
@@ -153,7 +157,7 @@ describe('combined event interface', () => {
     const scores = screen.getByRole('table', { name: 'Event Challenge results' })
     expect(within(scores).getAllByRole('row')).toHaveLength(3)
     expect(scores).toHaveTextContent('Nova')
-    expect(scores).toHaveTextContent('Guest')
+    expect(scores).toHaveTextContent('Guest 1')
     click('Precision Tap')
     expect(screen.queryByText('Nova')).toBeNull()
     expect(screen.getByRole('table', { name: 'Precision Tap results' })).toHaveTextContent('41')
@@ -209,7 +213,8 @@ describe('combined event interface', () => {
       expect(screen.queryByText('Leaving')).toBeNull()
       startReaction()
       expect(screen.getByRole('list', { name: 'Round history' })).not.toHaveTextContent(/ms/)
-      expect(localStorage.length).toBe(0)
+      expect(eventLeaderboard.read().value).toEqual([])
+      expect(readLeaderboard().value).toEqual([])
     } finally {
       Reflect.deleteProperty(proto, 'showModal')
       Reflect.deleteProperty(proto, 'close')
@@ -235,7 +240,8 @@ describe('combined event interface', () => {
     unmount()
     advance(0)
     expect(vi.getTimerCount()).toBe(0)
-    expect(localStorage.length).toBe(0)
+    expect(eventLeaderboard.read().value).toEqual([])
+    expect(readLeaderboard().value).toEqual([])
   })
 
   it('still shows genuine results when event history is unreadable and never overwrites it', () => {

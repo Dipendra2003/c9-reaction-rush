@@ -17,6 +17,34 @@ describe('arcade shell', () => {
     expect(localStorage.length).toBe(0)
   })
 
+  it('renders Precision Tap immediately when its route is opened', () => {
+    window.history.replaceState(null, '', '#/precision-tap')
+    render(<App />)
+    expect(screen.getByRole('heading', { name: 'Ready?' })).toBeVisible()
+    expect(screen.queryByText('Loading Precision Tap…')).toBeNull()
+  })
+
+  it('renders Reaction Test immediately when its route is opened', () => {
+    window.history.replaceState(null, '', '#/reaction-test')
+    render(<App />)
+    expect(screen.getByRole('heading', { name: 'Reaction Test' })).toBeVisible()
+    expect(screen.queryByText('Loading Reaction Test…')).toBeNull()
+  })
+
+  it('renders Memory Flash immediately when its route is opened', () => {
+    window.history.replaceState(null, '', '#/memory-flash')
+    render(<App />)
+    expect(screen.getByRole('heading', { name: 'Memory Flash' })).toBeVisible()
+    expect(screen.queryByText('Loading Memory Flash…')).toBeNull()
+  })
+
+  it('renders Event Challenge immediately when its route is opened', () => {
+    window.history.replaceState(null, '', '#/event-challenge')
+    render(<App />)
+    expect(screen.getByRole('heading', { name: 'Event Challenge' })).toBeVisible()
+    expect(screen.queryByText('Loading Event Challenge…')).toBeNull()
+  })
+
   it('recovers from invalid settings and saves changes from either control', async () => {
     const user = userEvent.setup()
     localStorage.setItem('c9-reaction-rush:settings:v1', 'null')
@@ -77,7 +105,6 @@ describe('arcade shell', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/arcade couldn't load/i)
     expect(screen.getByRole('button', { name: 'Reload arcade' })).toBeVisible()
   })
-})
 
   it('exposes a waiting service-worker update without activating it', async () => {
     const createWorker = (state: ServiceWorkerState) => Object.assign(new EventTarget(), { state, skipWaiting: vi.fn() })
@@ -114,3 +141,4 @@ describe('arcade shell', () => {
       vi.unstubAllEnvs()
     }
   })
+})

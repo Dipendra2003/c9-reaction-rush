@@ -39,6 +39,7 @@ export class ReactionChallenge {
   #state: ReactionState = { phase: 'ready', rounds: [] }
   #timer: number | undefined
   #listeners = new Set<() => void>()
+  #player: string | undefined
 
   constructor(destination: ScoreDestination = 'individual') {
     this.#destination = destination
@@ -51,10 +52,11 @@ export class ReactionChallenge {
     return () => { this.#listeners.delete(notify) }
   }
 
-  advance() {
+  advance(player?: string) {
     const { phase, rounds } = this.#state
     if (phase === 'ready') {
       this.#session = new GameSession('reaction-test')
+      if (player) this.#player = player
     } else if (phase !== 'result' && phase !== 'interrupted') {
       return
     }
@@ -132,6 +134,9 @@ export class ReactionChallenge {
     if (!this.#session) throw new Error('Missing active attempt')
     const score = this.#session.finish(summarize(rounds).total)
     this.#session = undefined
-    this.#enter({ phase: 'finished', rounds, ...completeGame(score, this.#destination) })
+    this.#enter({
+      phase: 'finished', rounds,
+      ...completeGame(score, this.#destination, { kind: 'reaction-test', rounds }, this.#player),
+    })
   }
 }

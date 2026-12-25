@@ -43,7 +43,9 @@ function tipFor({ reaction, precision, memory, score }: EventReport) {
   return 'Try saying the tile numbers in groups of three as they light up.'
 }
 
-export function EventResults({ report, onReplay }: { report: EventReport; onReplay: () => void }) {
+export function EventResults({
+  report, onReplay, readOnly = false,
+}: { report: EventReport; onReplay?: () => void; readOnly?: boolean }) {
   const { entry, reaction, precision, memory, score, elapsedMs, saved } = report
   const recall = scoreMemory(memory.cleared)
   const { title, detail } = outcome(memory)
@@ -93,7 +95,9 @@ export function EventResults({ report, onReplay }: { report: EventReport; onRepl
         </Breakdown>
       </div>
       <div className="event-footer">
-        {saved ? (
+        {readOnly ? (
+          <p>Historical result · Read-only</p>
+        ) : saved ? (
           <a href={eventScoresHref}>
             <CheckCircle2 size={18} aria-hidden="true" /> Saved to local event leaderboard
             <ArrowUpRight size={16} aria-hidden="true" />
@@ -101,14 +105,20 @@ export function EventResults({ report, onReplay }: { report: EventReport; onRepl
         ) : (
           <p role="alert"><TriangleAlert size={18} aria-hidden="true" /> Event score could not be saved on this device.</p>
         )}
-        <div>
-          <button className="event-action action" onClick={onReplay}>
-            <RotateCcw size={18} aria-hidden="true" /> Play Again
-          </button>
-          <a className="event-action secondary" href="#/">
-            <ArrowLeft size={17} aria-hidden="true" /> Return to Arcade
+        {readOnly ? (
+          <a className="event-action secondary" href={eventScoresHref}>
+            <ArrowLeft size={17} aria-hidden="true" /> Back to leaderboard
           </a>
-        </div>
+        ) : (
+          <div>
+            <button className="event-action action" onClick={onReplay}>
+              <RotateCcw size={18} aria-hidden="true" /> Play Again
+            </button>
+            <a className="event-action secondary" href="#/">
+              <ArrowLeft size={17} aria-hidden="true" /> Return to Arcade
+            </a>
+          </div>
+        )}
       </div>
     </section>
   )
