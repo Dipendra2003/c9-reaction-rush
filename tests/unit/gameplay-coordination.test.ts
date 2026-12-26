@@ -36,7 +36,7 @@ describe('cross-tab gameplay coordination', () => {
     expect(await acquireGameplayLock()).toBe(true)
     const operation = vi.fn(() => Promise.resolve(true))
 
-    expect(await withExclusiveGameplayLock(operation)).toEqual({ acquired: false })
+    expect(await withExclusiveGameplayLock(operation)).toEqual({ acquired: false, reason: 'busy' })
     expect(operation).not.toHaveBeenCalled()
 
     releaseGameplayLock()
@@ -51,7 +51,7 @@ describe('cross-tab gameplay coordination', () => {
     const operation = vi.fn(() => Promise.resolve(true))
 
     expect(await acquireGameplayLock()).toBe(true)
-    expect(await withExclusiveGameplayLock(operation)).toEqual({ acquired: false })
+    expect(await withExclusiveGameplayLock(operation)).toEqual({ acquired: false, reason: 'unavailable' })
     expect(operation).not.toHaveBeenCalled()
   })
 })

@@ -26,13 +26,13 @@ function clientReply(active: boolean) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('waiting worker client safety checks', () => {
-  it('allows activation only when every client confirms it is idle', async () => {
+  it('reports whether every client is idle or gameplay is active', async () => {
     vi.stubGlobal('MessageChannel', TestMessageChannel)
-    expect(await canActivateSafely([clientReply(false), clientReply(false)])).toBe(true)
-    expect(await canActivateSafely([clientReply(false), clientReply(true)])).toBe(false)
+    expect(await canActivateSafely([clientReply(false), clientReply(false)])).toBe('safe')
+    expect(await canActivateSafely([clientReply(false), clientReply(true)])).toBe('blocked-gameplay')
   })
 
-  it('fails closed when a client is stale, malformed, or unresponsive', async () => {
+  it('treats a legacy V3 client without the activity-probe reply as unresponsive and fails closed', async () => {
     vi.stubGlobal('MessageChannel', TestMessageChannel)
     const stale = {
       postMessage(_message: { requestId: string }, ports?: Transferable[]) {
@@ -42,9 +42,9 @@ describe('waiting worker client safety checks', () => {
     }
     const noReply: SafetyProbeClient = { postMessage: vi.fn() }
 
-    expect(await canActivateSafely([stale], 5)).toBe(false)
-    expect(await canActivateSafely([noReply], 5)).toBe(false)
-    expect(await canActivateSafely([])).toBe(true)
+    expect(await canActivateSafely([stale], 5)).toBe('client-unresponsive')
+    expect(await canActivateSafely([noReply], 5)).toBe('client-unresponsive')
+    expect(await canActivateSafely([])).toBe('safe')
     expect(CLIENT_ACTIVITY_REQUEST_MESSAGE).toBe('C9_REACTION_RUSH_CHECK_CLIENT_ACTIVITY')
   })
 })

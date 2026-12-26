@@ -35,7 +35,12 @@ export function App({ reload = reloadCurrentPage }: { reload?: () => void } = {}
   const reloadStarted = useRef(false)
 
   useEffect(() => {
-    const unsubscribe = subscribeOfflineLifecycle(setOfflineLifecycle)
+    const unsubscribe = subscribeOfflineLifecycle((nextState) => {
+      setOfflineLifecycle(nextState)
+      if (nextState.updateWaiting) {
+        setUpdateStatus((current) => current === 'stale-worker' ? 'idle' : current)
+      }
+    })
     const serviceWorker = 'serviceWorker' in navigator ? navigator.serviceWorker : null
     const replyToActivityCheck = (event: MessageEvent<unknown>) => {
       const { data } = event
@@ -94,19 +99,22 @@ export function App({ reload = reloadCurrentPage }: { reload?: () => void } = {}
   }, [])
 
   async function updateNow() {
-    if (gameplayActive || !offlineLifecycle.updateWaiting || updateStatus === 'activating') return
-    setUpdateStatus('activating')
+    if (gameplayActive || !offlineLifecycle.updateWaiting || ['requested', 'checking', 'activating'].includes(updateStatus)) return
+    setUpdateStatus('requested')
     try {
-      const result = await withExclusiveGameplayLock(activateWaitingUpdate)
-      setUpdateStatus(result.acquired && result.value ? 'activated' : 'blocked')
+      const result = await withExclusiveGameplayLock(() => activateWaitingUpdate(setUpdateStatus))
+      if (!result.acquired) {
+        setUpdateStatus(result.reason === 'busy' ? 'blocked-gameplay' : 'communication-failure')
+        return
+      }
+      setUpdateStatus(result.value)
     } catch {
-      setUpdateStatus('error')
+      setUpdateStatus('communication-failure')
     }
   }
 
   const showUpdateNotice = !updateDismissed && (
-    offlineLifecycle.updateWaiting || updateStatus === 'activating' || updateStatus === 'activated' ||
-    updateStatus === 'blocked' || updateStatus === 'error'
+    offlineLifecycle.updateWaiting || updateStatus !== 'idle'
   )
 
   return (

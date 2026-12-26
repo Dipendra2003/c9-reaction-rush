@@ -28,10 +28,10 @@ self.addEventListener('message', (event) => {
         const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
         return await canActivateSafely(clients)
       } catch {
-        return false
+        return 'communication-failure'
       }
     },
-    (status) => event.ports[0]?.postMessage({ type: ACTIVATION_RESPONSE_MESSAGE, status }),
+    (response) => event.ports[0]?.postMessage({ type: ACTIVATION_RESPONSE_MESSAGE, ...response }),
   )
 })
 

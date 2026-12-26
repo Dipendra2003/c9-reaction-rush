@@ -86,7 +86,7 @@ for (const game of games) {
       await expect(gameTab.evaluate(() => document.visibilityState)).resolves.toBe('visible')
       await updateTab.getByRole('button', { name: 'Update Now' }).click({ force: true })
       await expect.poll(() => updateTab.evaluate(() => sessionStorage.getItem('activation-message-count') ?? '0')).toBe('0')
-      await expect(updateTab.getByText(/could not be activated safely/i)).toBeVisible()
+      await expect(updateTab.getByText(/another tab has an active game/i)).toBeVisible()
       await expect(gameTab.evaluate(() => document.visibilityState)).resolves.toBe('visible')
       await expect(gameTab.locator('body')).not.toContainText('Run interrupted')
 

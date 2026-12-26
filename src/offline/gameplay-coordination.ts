@@ -55,15 +55,18 @@ export function releaseGameplayLock() {
 /** Run an update operation only while no tab holds a gameplay lease. */
 export async function withExclusiveGameplayLock<T>(
   operation: () => Promise<T>,
-): Promise<{ acquired: false } | { acquired: true; value: T }> {
-  if (!navigator.locks) return { acquired: false }
+): Promise<
+  | { acquired: false; reason: 'busy' | 'unavailable' }
+  | { acquired: true; value: T }
+> {
+  if (!navigator.locks) return { acquired: false, reason: 'unavailable' }
   try {
     return await navigator.locks.request(
       gameplayLockName,
       { mode: 'exclusive', ifAvailable: true },
-      async (lock) => lock ? { acquired: true, value: await operation() } : { acquired: false },
+      async (lock) => lock ? { acquired: true, value: await operation() } : { acquired: false, reason: 'busy' },
     )
   } catch {
-    return { acquired: false }
+    return { acquired: false, reason: 'unavailable' }
   }
 }

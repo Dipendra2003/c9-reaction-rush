@@ -5,30 +5,37 @@ export const CACHE_VERSION_RESPONSE_MESSAGE = 'C9_REACTION_RUSH_CACHE_VERSION'
 export const CLIENT_ACTIVITY_REQUEST_MESSAGE = 'C9_REACTION_RUSH_CHECK_CLIENT_ACTIVITY'
 export const CLIENT_ACTIVITY_RESPONSE_MESSAGE = 'C9_REACTION_RUSH_CLIENT_ACTIVITY'
 
+export type ActivationSafetyOutcome = 'safe' | 'blocked-gameplay' | 'client-unresponsive' | 'communication-failure'
+export type ActivationResponseStatus = 'blocked' | 'accepted' | 'failed'
+export interface ActivationResponse {
+  status: ActivationResponseStatus
+  reason?: Exclude<ActivationSafetyOutcome, 'safe'>
+}
+
 export function handleActivationMessage(
   data: unknown,
   waitUntil: (activation: Promise<void>) => void,
   skipWaiting: () => Promise<void>,
-  canActivate: () => Promise<boolean> = () => Promise.resolve(true),
-  respond: (status: 'blocked' | 'accepted' | 'failed') => void = () => undefined,
+  canActivate: () => Promise<ActivationSafetyOutcome> = () => Promise.resolve('safe'),
+  respond: (response: ActivationResponse) => void = () => undefined,
 ) {
   if (typeof data !== 'object' || data === null || !('type' in data) || data.type !== ACTIVATE_UPDATE_MESSAGE) return
   waitUntil((async () => {
-    let safe: boolean
+    let safety: ActivationSafetyOutcome
     try {
-      safe = await canActivate()
+      safety = await canActivate()
     } catch {
-      safe = false
+      safety = 'communication-failure'
     }
-    if (!safe) {
-      respond('blocked')
+    if (safety !== 'safe') {
+      respond({ status: 'blocked', reason: safety })
       return
     }
-    respond('accepted')
+    respond({ status: 'accepted' })
     try {
       await skipWaiting()
     } catch {
-      respond('failed')
+      respond({ status: 'failed' })
     }
   })())
 }

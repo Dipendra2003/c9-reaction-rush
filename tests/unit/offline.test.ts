@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OfflineLifecycleState } from '../../src/offline/register'
 import {
+  ACTIVATION_RESPONSE_MESSAGE,
   ACTIVATE_UPDATE_MESSAGE,
+  CACHE_VERSION_REQUEST_MESSAGE,
+  CACHE_VERSION_RESPONSE_MESSAGE,
   handleActivationMessage,
   handleCacheVersionRequest,
 } from '../../src/offline/protocol'
@@ -12,9 +15,38 @@ function hasMessageType(data: unknown, type: string) {
   return typeof data === 'object' && data !== null && 'type' in data && data.type === type
 }
 
+class TestMessageChannel {
+  static instances: TestMessageChannel[] = []
+  port1 = {
+    onmessage: null as ((event: { data: unknown }) => void) | null,
+    close: vi.fn(),
+  }
+  port2 = {
+    postMessage: (data: unknown) => queueMicrotask(() => this.port1.onmessage?.({ data })),
+    close: vi.fn(),
+  }
+
+  constructor() {
+    TestMessageChannel.instances.push(this)
+  }
+}
+
 class MockWorker extends EventTarget {
   skipWaiting = vi.fn()
-  postMessage = vi.fn()
+  activationResponse: string | null = 'accepted'
+  postMessage = vi.fn((data: unknown, ports: MessagePort[] = []) => {
+    if (hasMessageType(data, CACHE_VERSION_REQUEST_MESSAGE)) {
+      ports[0]?.postMessage({ type: CACHE_VERSION_RESPONSE_MESSAGE, version: '1234567890abcdef' })
+    }
+    if (hasMessageType(data, ACTIVATE_UPDATE_MESSAGE) && this.activationResponse) {
+      const response = this.activationResponse === 'legacy-blocked'
+        ? { status: 'blocked' }
+        : this.activationResponse === 'accepted' || this.activationResponse === 'failed'
+          ? { status: this.activationResponse }
+          : { status: 'blocked', reason: this.activationResponse }
+      ports[0]?.postMessage({ type: ACTIVATION_RESPONSE_MESSAGE, ...response })
+    }
+  })
   state: ServiceWorkerState
 
   constructor(state: ServiceWorkerState) {
@@ -62,6 +94,7 @@ let offline: OfflineModule
 
 beforeEach(async () => {
   vi.resetModules()
+  vi.stubGlobal('MessageChannel', TestMessageChannel)
   offline = await import('../../src/offline/register')
 })
 
@@ -115,7 +148,7 @@ describe('offline startup', () => {
     expect(offline.getOfflineLifecycleState().updateWaiting).toBe(true)
   })
 
-  it('requests activation once and resolves only after the waiting worker controls this page', async () => {
+  it('requests activation once and resolves only after the expected worker controls this page', async () => {
     const active = new MockWorker('activated')
     const waiting = new MockWorker('installed')
     const registration = mockRegistration({ active, waiting })
@@ -140,10 +173,10 @@ describe('offline startup', () => {
 
     controller = waiting
     serviceWorker.dispatchEvent(new Event('controllerchange'))
-    await expect(activation).resolves.toBe(true)
+    await expect(activation).resolves.toBe('activated')
   })
 
-  it('fails safely when the waiting worker becomes redundant or cannot receive the request', async () => {
+  it('reports message delivery failure and redundant workers without activating them', async () => {
     const active = new MockWorker('activated')
     const waiting = new MockWorker('installed')
     const registration = mockRegistration({ active, waiting })
@@ -151,14 +184,98 @@ describe('offline startup', () => {
     await offline.registerOffline()
 
     waiting.postMessage.mockImplementation(() => { throw new Error('message failed') })
-    await expect(offline.activateWaitingUpdate()).resolves.toBe(false)
+    await expect(offline.activateWaitingUpdate()).resolves.toBe('communication-failure')
     waiting.postMessage.mockImplementation(() => undefined)
 
     const activation = offline.activateWaitingUpdate()
     await Promise.resolve()
     waiting.changeState('redundant')
-    await expect(activation).resolves.toBe(false)
+    await expect(activation).resolves.toBe('stale-worker')
     expect(container.controller).toBe(active)
+  })
+
+  it('revalidates registration.waiting immediately before sending the activation request', async () => {
+    const active = new MockWorker('activated')
+    const waiting = new MockWorker('installed')
+    const registration = mockRegistration({ active, waiting })
+    mockServiceWorker(registration, active)
+    await offline.registerOffline()
+
+    registration.waiting = null
+    await expect(offline.activateWaitingUpdate()).resolves.toBe('stale-worker')
+    expect(waiting.postMessage.mock.calls.some(([data]) => hasMessageType(data, ACTIVATE_UPDATE_MESSAGE))).toBe(false)
+    expect(offline.getOfflineLifecycleState().updateWaiting).toBe(false)
+  })
+
+  it('maps a legacy blocked response without a reason to blocked-unknown', async () => {
+    const active = new MockWorker('activated')
+    const waiting = new MockWorker('installed')
+    waiting.activationResponse = 'legacy-blocked'
+    const registration = mockRegistration({ active, waiting })
+    mockServiceWorker(registration, active)
+    await offline.registerOffline()
+
+    await expect(offline.activateWaitingUpdate()).resolves.toBe('blocked-unknown')
+  })
+
+  it('maps a worker failed response to communication-failure', async () => {
+    const active = new MockWorker('activated')
+    const waiting = new MockWorker('installed')
+    waiting.activationResponse = 'failed'
+    const registration = mockRegistration({ active, waiting })
+    mockServiceWorker(registration, active)
+    await offline.registerOffline()
+
+    await expect(offline.activateWaitingUpdate()).resolves.toBe('communication-failure')
+  })
+
+  it('returns a worker safety refusal immediately without waiting for controllerchange', async () => {
+    const active = new MockWorker('activated')
+    const waiting = new MockWorker('installed')
+    waiting.activationResponse = 'blocked-gameplay'
+    const registration = mockRegistration({ active, waiting })
+    mockServiceWorker(registration, active)
+    await offline.registerOffline()
+
+    await expect(offline.activateWaitingUpdate()).resolves.toBe('blocked-gameplay')
+    expect(waiting.skipWaiting).not.toHaveBeenCalled()
+  })
+
+  it('times out cleanly and permits a later retry to activate', async () => {
+    vi.useFakeTimers()
+    const active = new MockWorker('activated')
+    const waiting = new MockWorker('installed')
+    const registration = mockRegistration({ active, waiting })
+    let controller: MockWorker | null = active
+    const serviceWorker = Object.assign(new EventTarget(), {
+      register: vi.fn().mockResolvedValue(registration),
+    })
+    Object.defineProperty(serviceWorker, 'controller', { get: () => controller })
+    const removeServiceWorkerListener = vi.spyOn(serviceWorker, 'removeEventListener')
+    const removeWorkerListener = vi.spyOn(waiting, 'removeEventListener')
+    vi.stubGlobal('navigator', { serviceWorker })
+
+    try {
+      await offline.registerOffline()
+      const channelCount = TestMessageChannel.instances.length
+      const timedOut = offline.activateWaitingUpdate()
+      await vi.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(15_000)
+      await expect(timedOut).resolves.toBe('timeout')
+      const attemptChannel = TestMessageChannel.instances[channelCount]
+      expect(attemptChannel?.port1.close).toHaveBeenCalledOnce()
+      expect(attemptChannel?.port2.close).toHaveBeenCalledOnce()
+      expect(removeServiceWorkerListener).toHaveBeenCalledWith('controllerchange', expect.any(Function))
+      expect(removeWorkerListener).toHaveBeenCalledWith('statechange', expect.any(Function))
+
+      const retry = offline.activateWaitingUpdate()
+      await vi.advanceTimersByTimeAsync(0)
+      controller = waiting
+      serviceWorker.dispatchEvent(new Event('controllerchange'))
+      await expect(retry).resolves.toBe('activated')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('only asks the worker to skip waiting after an explicit safe activation request', async () => {
@@ -170,15 +287,15 @@ describe('offline startup', () => {
     handleActivationMessage({ type: 'OTHER_MESSAGE' }, waitUntil, skipWaiting)
     expect(skipWaiting).not.toHaveBeenCalled()
     expect(activations).toHaveLength(0)
-    handleActivationMessage({ type: ACTIVATE_UPDATE_MESSAGE }, waitUntil, skipWaiting, () => Promise.resolve(false), respond)
+    handleActivationMessage({ type: ACTIVATE_UPDATE_MESSAGE }, waitUntil, skipWaiting, () => Promise.resolve('blocked-gameplay'), respond)
     await activations[0]
     expect(skipWaiting).not.toHaveBeenCalled()
-    expect(respond).toHaveBeenLastCalledWith('blocked')
+    expect(respond).toHaveBeenLastCalledWith({ status: 'blocked', reason: 'blocked-gameplay' })
 
-    handleActivationMessage({ type: ACTIVATE_UPDATE_MESSAGE }, waitUntil, skipWaiting, () => Promise.resolve(true), respond)
+    handleActivationMessage({ type: ACTIVATE_UPDATE_MESSAGE }, waitUntil, skipWaiting, () => Promise.resolve('safe'), respond)
     await activations[1]
     expect(skipWaiting).toHaveBeenCalledTimes(1)
-    expect(respond).toHaveBeenLastCalledWith('accepted')
+    expect(respond).toHaveBeenLastCalledWith({ status: 'accepted' })
   })
 
   it('answers cache-version requests with the worker build hash', () => {

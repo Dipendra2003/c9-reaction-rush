@@ -20,6 +20,8 @@ const listeners = new Set<(state: OfflineLifecycleState) => void>()
 const observedRegistrations = new WeakSet<ServiceWorkerRegistration>()
 const observedWorkers = new WeakSet<ServiceWorker>()
 const observedContainers = new WeakSet<ServiceWorkerContainer>()
+const activationResponseTimeoutMs = 5_000
+const activationControllerTimeoutMs = 15_000
 let state: OfflineLifecycleState = {
   registration: 'idle',
   updateWaiting: false,
@@ -28,9 +30,21 @@ let state: OfflineLifecycleState = {
   waitingCacheVersion: null,
 }
 let registrationTask: Promise<boolean> | undefined
-let activationTask: Promise<boolean> | undefined
+let activationTask: Promise<ActivationOutcome> | undefined
 let waitingWorker: ServiceWorker | null = null
+let offlineRegistration: ServiceWorkerRegistration | null = null
 let versionRefresh = 0
+
+export type ActivationOutcome =
+  | 'activated'
+  | 'blocked-gameplay'
+  | 'blocked-unknown'
+  | 'client-unresponsive'
+  | 'communication-failure'
+  | 'timeout'
+  | 'stale-worker'
+
+export type ActivationProgress = 'checking' | 'activating'
 
 export function getOfflineLifecycleState(): OfflineLifecycleState {
   return state
@@ -153,6 +167,7 @@ function observeWorker(
 function observeRegistration(registration: ServiceWorkerRegistration, serviceWorker: ServiceWorkerContainer) {
   if (observedRegistrations.has(registration)) return
   observedRegistrations.add(registration)
+  offlineRegistration = registration
 
   if (!observedContainers.has(serviceWorker)) {
     observedContainers.add(serviceWorker)
@@ -189,53 +204,96 @@ function waitForActivation(worker: ServiceWorker): Promise<boolean> {
   })
 }
 
-/** Ask the waiting worker to activate, then resolve only after it controls this page. */
-export function activateWaitingUpdate(): Promise<boolean> {
+/** Ask the current waiting worker to activate and resolve only after it controls this page. */
+export function activateWaitingUpdate(onProgress?: (progress: ActivationProgress) => void): Promise<ActivationOutcome> {
   if (activationTask) return activationTask
 
   const serviceWorker = 'serviceWorker' in navigator ? navigator.serviceWorker : null
+  const registration = offlineRegistration
   const worker = waitingWorker
   const previousController = serviceWorker?.controller
-  if (!serviceWorker || !worker || !previousController) return Promise.resolve(false)
+  if (!serviceWorker || !registration || !worker || !previousController) return Promise.resolve('stale-worker')
 
-  activationTask = Promise.resolve().then(() => new Promise<boolean>((resolve) => {
+  activationTask = Promise.resolve().then(() => new Promise<ActivationOutcome>((resolve) => {
     let settled = false
-    const timeout = window.setTimeout(() => finish(false), 15_000)
-    const finish = (activated: boolean) => {
+    let responseTimeout: number | undefined
+    let controllerTimeout: number | undefined
+    let channel: MessageChannel | undefined
+    const finish = (outcome: ActivationOutcome) => {
       if (settled) return
       settled = true
-      window.clearTimeout(timeout)
+      if (responseTimeout !== undefined) window.clearTimeout(responseTimeout)
+      if (controllerTimeout !== undefined) window.clearTimeout(controllerTimeout)
       serviceWorker.removeEventListener('controllerchange', onControllerChange)
       worker.removeEventListener('statechange', onWorkerStateChange)
       channel?.port1.close()
-      if (!activated) activationTask = undefined
-      resolve(activated)
+      channel?.port2.close()
+      if (outcome !== 'activated') activationTask = undefined
+      resolve(outcome)
     }
-    let channel: MessageChannel | undefined
     const onControllerChange = () => {
-      if (serviceWorker.controller === worker && serviceWorker.controller !== previousController) finish(true)
+      if (serviceWorker.controller === worker && serviceWorker.controller !== previousController) finish('activated')
     }
     const onWorkerStateChange = () => {
-      if (worker.state === 'redundant') finish(false)
+      if (worker.state === 'redundant' && serviceWorker.controller !== worker) finish('stale-worker')
+    }
+    const reportProgress = (progress: ActivationProgress) => {
+      try {
+        onProgress?.(progress)
+      } catch {
+        // Progress observers must not interfere with worker activation.
+      }
     }
 
     serviceWorker.addEventListener('controllerchange', onControllerChange)
     worker.addEventListener('statechange', onWorkerStateChange)
     try {
+      if (typeof MessageChannel === 'undefined') throw new Error('MessageChannel is unavailable')
       channel = new MessageChannel()
       channel.port1.onmessage = ({ data }: MessageEvent<unknown>) => {
-        if (
-          typeof data === 'object' && data !== null && 'type' in data &&
-          data.type === ACTIVATION_RESPONSE_MESSAGE && 'status' in data &&
-          (data.status === 'blocked' || data.status === 'failed')
-        ) finish(false)
+        if (typeof data !== 'object' || data === null || !('type' in data) || data.type !== ACTIVATION_RESPONSE_MESSAGE) return
+        if (!('status' in data)) {
+          finish('communication-failure')
+          return
+        }
+        if (data.status === 'accepted') {
+          if (responseTimeout !== undefined) window.clearTimeout(responseTimeout)
+          reportProgress('activating')
+          onControllerChange()
+          return
+        }
+        if (data.status === 'failed') {
+          finish('communication-failure')
+          return
+        }
+        if (data.status !== 'blocked') {
+          finish('communication-failure')
+          return
+        }
+        if ('reason' in data && data.reason === 'blocked-gameplay') finish('blocked-gameplay')
+        else if ('reason' in data && data.reason === 'client-unresponsive') finish('client-unresponsive')
+        else if ('reason' in data && data.reason === 'communication-failure') finish('communication-failure')
+        else finish('blocked-unknown')
       }
-      if (!channel) throw new Error('MessageChannel is unavailable')
+
+      responseTimeout = window.setTimeout(() => finish('timeout'), activationResponseTimeoutMs)
+      controllerTimeout = window.setTimeout(() => finish('timeout'), activationControllerTimeoutMs)
+
+      reportProgress('checking')
+      if (
+        registration.waiting !== worker || worker.state !== 'installed' ||
+        serviceWorker.controller !== previousController
+      ) {
+        refreshRegistration(registration, serviceWorker)
+        finish('stale-worker')
+        return
+      }
+
       worker.postMessage({ type: ACTIVATE_UPDATE_MESSAGE }, [channel.port2])
       onControllerChange()
       onWorkerStateChange()
     } catch {
-      finish(false)
+      finish('communication-failure')
     }
   }))
 
